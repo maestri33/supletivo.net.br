@@ -1225,13 +1225,9 @@ export default function TidewellStory() {
               VOCÊ PAROU.
             </p>
 
-            <div
-              ref={headlineRef}
-              className="tw-hero-headline"
-              role="heading"
-              aria-level={1}
-              aria-label={`Você parou. ${HEADLINE_TEXT}`}
-            >
+            <h1 className="sb-visually-hidden">{`Você parou. ${HEADLINE_TEXT}`}</h1>
+
+            <div ref={headlineRef} className="tw-hero-headline" aria-hidden="true">
               <div ref={wordRowRef} className="tw-word-row" aria-hidden="true">
                 {Array.from(HEADLINE_TEXT).map((ch, idx) => (
                   <span

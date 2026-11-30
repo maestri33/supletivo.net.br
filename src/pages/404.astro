@@ -1,0 +1,43 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout
+  title="Página não encontrada | Supletivo Brasil"
+  description="A página que você procurou não existe."
+  noindex
+>
+  <main class="nf">
+    <p class="nf-code">404</p>
+    <h1>Página não encontrada</h1>
+    <p>O endereço que você abriu não existe ou foi movido.</p>
+    <a href="/">Voltar para o início</a>
+  </main>
+</Layout>
+
+<style>
+  .nf {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    text-align: center;
+    font-family: var(--font-sans);
+  }
+  .nf-code {
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    opacity: 0.6;
+  }
+  .nf h1 {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 700;
+  }
+  .nf a {
+    margin-top: 12px;
+    text-decoration: underline;
+  }
+</style>

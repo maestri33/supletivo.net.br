@@ -29,6 +29,7 @@ import {
   type EnrollmentFormInput,
   type StoryCardCategory,
 } from '../lib/supletivo-data';
+import { submitLead } from '../lib/lead-api';
 import { SupletivoBrandMark } from './TidewellIcons';
 
 interface CardExplorerModalProps {
@@ -353,7 +354,9 @@ export function SupletivoConversionSections({
   const [errors, setErrors] = useState<
     Partial<Record<keyof EnrollmentFormInput, string>>
   >({});
-  const [submittedProtocol, setSubmittedProtocol] = useState<string | null>(null);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const eligibility = evaluateEligibility(ageBracket);
   const currentStep = EDITORIAL_STEPS[activeStepIdx] ?? EDITORIAL_STEPS[0];
@@ -370,8 +373,9 @@ export function SupletivoConversionSections({
     onJumpSection('matricula');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     const result = validateEnrollmentForm({
       name,
       whatsapp,
@@ -385,10 +389,20 @@ export function SupletivoConversionSections({
       return;
     }
     setErrors({});
-    const code = `SB-2025-${String(
-      1000 + ((name.trim().length * 137 + whatsapp.length * 29) % 8999)
-    )}`;
-    setSubmittedProtocol(code);
+    setSubmitError(null);
+    setIsSubmitting(true);
+    const submission = await submitLead({
+      name,
+      whatsapp,
+      email,
+      payment: selectedPayment,
+    });
+    setIsSubmitting(false);
+    if (!submission.ok) {
+      setSubmitError(submission.message);
+      return;
+    }
+    setIsSubmitted(true);
   };
 
   return (
@@ -1088,7 +1102,7 @@ export function SupletivoConversionSections({
 
             {/* Right: Architectural Warm-Ivory Pre-Enrollment Desk */}
             <div className="ed-enroll-desk">
-              {submittedProtocol ? (
+              {isSubmitted ? (
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -1104,7 +1118,7 @@ export function SupletivoConversionSections({
                         PRÉ-MATRÍCULA REGISTRADA
                       </span>
                       <strong className="ed-proto-code">
-                        Protocolo #{submittedProtocol}
+                        Recebemos seus dados
                       </strong>
                     </div>
                   </div>
@@ -1145,13 +1159,13 @@ export function SupletivoConversionSections({
                     type="button"
                     className="ed-btn-outline"
                     onClick={() => {
-                      setSubmittedProtocol(null);
+                      setIsSubmitted(false);
                       setName('');
                       setWhatsapp('');
                       setEmail('');
                     }}
                   >
-                    Fazer nova simulação
+                    Enviar outro cadastro
                   </button>
                 </motion.div>
               ) : (
@@ -1225,7 +1239,7 @@ export function SupletivoConversionSections({
                     <input
                       id="sb-name"
                       type="text"
-                      placeholder="Ex: Camila Rodrigues"
+                      placeholder="Seu nome completo"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       aria-invalid={Boolean(errors.name)}
@@ -1297,11 +1311,23 @@ export function SupletivoConversionSections({
                     )}
                   </div>
 
+                  {submitError && (
+                    <span
+                      className="ed-error"
+                      role="alert"
+                      data-testid="enrollment-submit-error"
+                    >
+                      {submitError}
+                    </span>
+                  )}
+
                   <button
                     type="submit"
                     className="ed-btn-emerald ed-btn-full"
+                    disabled={isSubmitting}
+                    aria-busy={isSubmitting}
                   >
-                    <span>Quero meu diploma</span>
+                    <span>{isSubmitting ? 'Enviando…' : 'Quero meu diploma'}</span>
                     <ArrowRight size={17} />
                   </button>
                 </form>
