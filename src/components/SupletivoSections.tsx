@@ -17,7 +17,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  BRAZIL_STATES,
   evaluateEligibility,
   FAQ_ITEMS,
   formatBrazilPhone,
@@ -37,7 +36,7 @@ interface CardExplorerModalProps {
   activeIndex: number;
   onSelectIndex: (idx: number) => void;
   onClose: () => void;
-  onStartEnrollment: (stage: 'medio' | 'fundamental', sourceTitle: string) => void;
+  onStartEnrollment: () => void;
 }
 
 export function StoryCardExplorerModal({
@@ -196,9 +195,7 @@ export function StoryCardExplorerModal({
               <button
                 type="button"
                 className="sb-primary-btn"
-                onClick={() =>
-                  onStartEnrollment(selected.ctaStage, selected.title)
-                }
+                onClick={onStartEnrollment}
               >
                 <span>{selected.ctaLabel}</span>
                 <ArrowRight size={16} />
@@ -318,8 +315,6 @@ const OFFER_DELIVERABLES = [
 ] as const;
 
 interface ConversionSectionsProps {
-  selectedStage: 'medio' | 'fundamental';
-  onChangeStage: (stage: 'medio' | 'fundamental') => void;
   selectedPayment: 'parcelado' | 'pix';
   onChangePayment: (payment: 'parcelado' | 'pix') => void;
   onOpenExplorer: (cardIdx: number) => void;
@@ -335,8 +330,6 @@ interface ConversionSectionsProps {
 }
 
 export function SupletivoConversionSections({
-  selectedStage,
-  onChangeStage,
   selectedPayment,
   onChangePayment,
   onOpenExplorer,
@@ -350,7 +343,6 @@ export function SupletivoConversionSections({
   const [name, setName] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [email, setEmail] = useState('');
-  const [stateUf, setStateUf] = useState('SP');
   const [errors, setErrors] = useState<
     Partial<Record<keyof EnrollmentFormInput, string>>
   >({});
@@ -360,13 +352,6 @@ export function SupletivoConversionSections({
 
   const eligibility = evaluateEligibility(ageBracket);
   const currentStep = EDITORIAL_STEPS[activeStepIdx] ?? EDITORIAL_STEPS[0];
-
-  const handleChooseFromEligibility = () => {
-    if (eligibility.recommendedStage) {
-      onChangeStage(eligibility.recommendedStage);
-    }
-    onJumpSection('matricula');
-  };
 
   const handleChoosePaymentAndEnroll = (payment: 'parcelado' | 'pix') => {
     onChangePayment(payment);
@@ -380,9 +365,7 @@ export function SupletivoConversionSections({
       name,
       whatsapp,
       email,
-      stage: selectedStage,
       payment: selectedPayment,
-      state: stateUf,
     });
     if (!result.valid) {
       setErrors(result.errors);
@@ -526,7 +509,7 @@ export function SupletivoConversionSections({
                       <button
                         type="button"
                         className="ed-btn-emerald"
-                        onClick={handleChooseFromEligibility}
+                        onClick={() => onJumpSection('matricula')}
                       >
                         <span>{eligibility.ctaLabel}</span>
                         <ArrowRight size={16} />
@@ -1067,14 +1050,6 @@ export function SupletivoConversionSections({
 
               <div className="ed-summary-ledger">
                 <div className="ed-summary-row">
-                  <span>Etapa selecionada</span>
-                  <strong>
-                    {selectedStage === 'medio'
-                      ? 'Ensino Médio (18+ anos)'
-                      : 'Ensino Fundamental (15+ anos)'}
-                  </strong>
-                </div>
-                <div className="ed-summary-row">
                   <span>Condição selecionada</span>
                   <strong>
                     {selectedPayment === 'parcelado'
@@ -1134,24 +1109,12 @@ export function SupletivoConversionSections({
 
                   <div className="ed-proto-table">
                     <div>
-                      <span>Etapa</span>
-                      <strong>
-                        {selectedStage === 'medio'
-                          ? 'Ensino Médio EJA'
-                          : 'Ensino Fundamental EJA'}
-                      </strong>
-                    </div>
-                    <div>
                       <span>Condição</span>
                       <strong>
                         {selectedPayment === 'parcelado'
                           ? '12× de R$ 99 (Cartão)'
                           : 'R$ 999 à vista (Pix)'}
                       </strong>
-                    </div>
-                    <div>
-                      <span>Estado (UF)</span>
-                      <strong>{stateUf}</strong>
                     </div>
                   </div>
 
@@ -1178,33 +1141,6 @@ export function SupletivoConversionSections({
                   <div className="ed-form-header">
                     <h3>Solicitar pré-matrícula oficial</h3>
                     <p>Preencha seus dados para receber orientação personalizada.</p>
-                  </div>
-
-                  {/* Interactive Tactile Pills for Stage */}
-                  <div className="ed-form-group">
-                    <span className="ed-form-label">Qual etapa deseja concluir?</span>
-                    <div className="ed-choice-pair">
-                      <button
-                        type="button"
-                        className={`ed-choice-btn${
-                          selectedStage === 'medio' ? ' is-selected' : ''
-                        }`}
-                        onClick={() => onChangeStage('medio')}
-                      >
-                        <strong>Ensino Médio</strong>
-                        <span>18 anos ou mais</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`ed-choice-btn${
-                          selectedStage === 'fundamental' ? ' is-selected' : ''
-                        }`}
-                        onClick={() => onChangeStage('fundamental')}
-                      >
-                        <strong>Ensino Fundamental</strong>
-                        <span>15 anos ou mais</span>
-                      </button>
-                    </div>
                   </div>
 
                   {/* Interactive Tactile Pills for Payment */}
@@ -1251,47 +1187,24 @@ export function SupletivoConversionSections({
                     )}
                   </div>
 
-                  <div className="ed-field-row">
-                    <div className="ed-field">
-                      <label htmlFor="sb-whatsapp">WhatsApp com DDD</label>
-                      <input
-                        id="sb-whatsapp"
-                        type="tel"
-                        inputMode="numeric"
-                        placeholder="(11) 99999-9999"
-                        value={whatsapp}
-                        onChange={(e) =>
-                          setWhatsapp(formatBrazilPhone(e.target.value))
-                        }
-                        aria-invalid={Boolean(errors.whatsapp)}
-                      />
-                      {errors.whatsapp && (
-                        <span className="ed-error" role="alert">
-                          {errors.whatsapp}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="ed-field">
-                      <label htmlFor="sb-state">Estado (UF)</label>
-                      <select
-                        id="sb-state"
-                        value={stateUf}
-                        onChange={(e) => setStateUf(e.target.value)}
-                        aria-invalid={Boolean(errors.state)}
-                      >
-                        {BRAZIL_STATES.map((uf) => (
-                          <option key={uf} value={uf}>
-                            {uf}
-                          </option>
-                        ))}
-                      </select>
-                      {errors.state && (
-                        <span className="ed-error" role="alert">
-                          {errors.state}
-                        </span>
-                      )}
-                    </div>
+                  <div className="ed-field">
+                    <label htmlFor="sb-whatsapp">WhatsApp com DDD</label>
+                    <input
+                      id="sb-whatsapp"
+                      type="tel"
+                      inputMode="numeric"
+                      placeholder="(11) 99999-9999"
+                      value={whatsapp}
+                      onChange={(e) =>
+                        setWhatsapp(formatBrazilPhone(e.target.value))
+                      }
+                      aria-invalid={Boolean(errors.whatsapp)}
+                    />
+                    {errors.whatsapp && (
+                      <span className="ed-error" role="alert">
+                        {errors.whatsapp}
+                      </span>
+                    )}
                   </div>
 
                   <div className="ed-field">

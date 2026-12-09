@@ -156,9 +156,6 @@ function ManifestoPhotoChip({
 export default function TidewellStory() {
   const [explorerOpen, setExplorerOpen] = useState(false);
   const [activeCardIndex, setActiveCardIndex] = useState<number>(0);
-  const [selectedStage, setSelectedStage] = useState<'medio' | 'fundamental'>(
-    'medio'
-  );
   const [selectedPayment, setSelectedPayment] = useState<'parcelado' | 'pix'>(
     'parcelado'
   );
@@ -261,11 +258,7 @@ export default function TidewellStory() {
     setExplorerOpen(true);
   };
 
-  const handleStartFromCard = (
-    stage: 'medio' | 'fundamental',
-    _title: string
-  ) => {
-    setSelectedStage(stage);
+  const handleStartFromCard = () => {
     setExplorerOpen(false);
     setTimeout(() => jumpToTarget('matricula'), 60);
   };
@@ -1737,8 +1730,6 @@ export default function TidewellStory() {
 
         {/* Conversion Closing Flow (Eligibility -> 3 Steps & Proof -> Pricing -> FAQ -> Enrollment -> Legal Footer) */}
         <SupletivoConversionSections
-          selectedStage={selectedStage}
-          onChangeStage={setSelectedStage}
           selectedPayment={selectedPayment}
           onChangePayment={setSelectedPayment}
           onOpenExplorer={openExplorerCard}

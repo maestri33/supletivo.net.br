@@ -624,19 +624,11 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   },
 ] as const;
 
-export const BRAZIL_STATES = [
-  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO',
-  'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI',
-  'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
-] as const;
-
 export interface EnrollmentFormInput {
   name: string;
   whatsapp: string;
   email: string;
-  stage: 'medio' | 'fundamental';
   payment: 'parcelado' | 'pix';
-  state: string;
 }
 
 export interface EnrollmentFormValidation {
@@ -670,9 +662,6 @@ export function validateEnrollmentForm(
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
     errors.email = 'Informe um e-mail válido para envio dos dados de acesso.';
-  }
-  if (!BRAZIL_STATES.includes(input.state as (typeof BRAZIL_STATES)[number])) {
-    errors.state = 'Selecione seu estado (UF).';
   }
 
   return {
