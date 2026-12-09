@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
@@ -19,31 +19,17 @@ import {
 import {
   evaluateEligibility,
   FAQ_ITEMS,
-  formatBrazilPhone,
   STORY_CARDS,
   STUDENT_OUTCOMES,
   SUPLETIVO_ASSETS,
-  validateEnrollmentForm,
   type AgeBracket,
-  type EnrollmentFormInput,
   type StoryCardCategory,
 } from '../lib/supletivo-data';
-import { submitLead } from '../lib/lead-api';
 import {
-  buildOffer,
   cardOfferLabel,
-  pixOfferLabel,
   usePricing,
-  type Offer,
 } from '../lib/pricing';
 import { SupletivoBrandMark } from './TidewellIcons';
-
-interface EnrollmentConfirmation {
-  whatsapp: string;
-  payment: 'parcelado' | 'pix';
-  /** Offer built from the `pricing_snapshot` the API returned for this lead; null when it did not return a usable one. */
-  offer: Offer | null;
-}
 
 interface CardExplorerModalProps {
   open: boolean;
@@ -337,6 +323,8 @@ interface ConversionSectionsProps {
   selectedPayment: 'parcelado' | 'pix';
   onChangePayment: (payment: 'parcelado' | 'pix') => void;
   onOpenExplorer: (cardIdx: number) => void;
+  /** Opens the step-by-step pre-enrollment modal (rendered by the story shell). */
+  onOpenEnrollment: () => void;
   onJumpSection: (
     target:
       | 'top'
@@ -352,65 +340,17 @@ export function SupletivoConversionSections({
   selectedPayment,
   onChangePayment,
   onOpenExplorer,
+  onOpenEnrollment,
   onJumpSection,
 }: ConversionSectionsProps) {
   const [ageBracket, setAgeBracket] = useState<AgeBracket>('18plus');
   const [activeStepIdx, setActiveStepIdx] = useState<number>(0);
   const [openFaqId, setOpenFaqId] = useState<string>(FAQ_ITEMS[0].id);
 
-  // Enrollment form state
-  const [name, setName] = useState('');
-  const [whatsapp, setWhatsapp] = useState('');
-  const [email, setEmail] = useState('');
-  const [errors, setErrors] = useState<
-    Partial<Record<keyof EnrollmentFormInput, string>>
-  >({});
-  // Set only after the API accepted the lead; built from the data that was sent and the API answer, never from the live form.
-  const [confirmation, setConfirmation] = useState<Readonly<EnrollmentConfirmation> | null>(null);
   const { status: pricingStatus, offer } = usePricing();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const eligibility = evaluateEligibility(ageBracket);
   const currentStep = EDITORIAL_STEPS[activeStepIdx] ?? EDITORIAL_STEPS[0];
-
-  const handleChoosePaymentAndEnroll = (payment: 'parcelado' | 'pix') => {
-    onChangePayment(payment);
-    onJumpSection('matricula');
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isSubmitting) return;
-    // Frozen copy of what is validated and sent: edits made while the request is in flight cannot reach it.
-    const sent: Readonly<EnrollmentFormInput> = Object.freeze({
-      name,
-      whatsapp,
-      email,
-      payment: selectedPayment,
-    });
-    const result = validateEnrollmentForm(sent);
-    if (!result.valid) {
-      setErrors(result.errors);
-      return;
-    }
-    setErrors({});
-    setSubmitError(null);
-    setIsSubmitting(true);
-    const submission = await submitLead(sent);
-    setIsSubmitting(false);
-    if (!submission.ok) {
-      setSubmitError(submission.message);
-      return;
-    }
-    setConfirmation(
-      Object.freeze({
-        whatsapp: sent.whatsapp,
-        payment: sent.payment,
-        offer: buildOffer(submission.pricingSnapshot),
-      })
-    );
-  };
 
   return (
     <div className="ed-wrap">
@@ -533,7 +473,7 @@ export function SupletivoConversionSections({
                       <button
                         type="button"
                         className="ed-btn-emerald"
-                        onClick={() => onJumpSection('matricula')}
+                        onClick={onOpenEnrollment}
                       >
                         <span>{eligibility.ctaLabel}</span>
                         <ArrowRight size={16} />
@@ -920,7 +860,7 @@ export function SupletivoConversionSections({
                   type="button"
                   className="ed-btn-gold"
                   data-testid="offer-primary-cta"
-                  onClick={() => handleChoosePaymentAndEnroll(selectedPayment)}
+                  onClick={onOpenEnrollment}
                 >
                   <span>
                     {!offer
@@ -936,9 +876,7 @@ export function SupletivoConversionSections({
                   type="button"
                   className="ed-btn-ghost-dark"
                   onClick={() =>
-                    handleChoosePaymentAndEnroll(
-                      selectedPayment === 'parcelado' ? 'pix' : 'parcelado'
-                    )
+                    onChangePayment(selectedPayment === 'parcelado' ? 'pix' : 'parcelado')
                   }
                 >
                   {selectedPayment === 'parcelado'
@@ -1008,7 +946,7 @@ export function SupletivoConversionSections({
               <button
                 type="button"
                 className="ed-link-action"
-                onClick={() => onJumpSection('matricula')}
+                onClick={onOpenEnrollment}
               >
                 <span>Falar com um orientador na pré-matrícula</span>
                 <ArrowRight size={16} />
@@ -1104,19 +1042,6 @@ export function SupletivoConversionSections({
                 Envie sua pré-matrícula em menos de um minuto. Nossa equipe orienta você no WhatsApp com calma, clareza e respeito total à sua trajetória.
               </p>
 
-              <div className="ed-summary-ledger">
-                <div className="ed-summary-row">
-                  <span>Condição selecionada</span>
-                  <strong>
-                    {selectedPayment === 'parcelado'
-                      ? `${cardOfferLabel(offer)}${offer ? ' no cartão' : ''}`
-                      : `${pixOfferLabel(offer)}${
-                          offer?.pix.saving ? ` (-${offer.pix.saving})` : ''
-                        }`}
-                  </strong>
-                </div>
-              </div>
-
               <div className="ed-trust-notes">
                 <span>
                   <Clock size={15} aria-hidden="true" />
@@ -1135,179 +1060,19 @@ export function SupletivoConversionSections({
 
             {/* Right: Architectural Warm-Ivory Pre-Enrollment Desk */}
             <div className="ed-enroll-desk">
-              {confirmation ? (
-                <motion.div
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="ed-protocol-sheet"
-                  data-testid="enrollment-success"
-                >
-                  <div className="ed-proto-top">
-                    <span className="ed-proto-check">
-                      <Check size={22} strokeWidth={2.5} />
-                    </span>
-                    <div>
-                      <span className="ed-kicker">
-                        PRÉ-MATRÍCULA REGISTRADA
-                      </span>
-                      <strong className="ed-proto-code">
-                        Recebemos seus dados
-                      </strong>
-                    </div>
-                  </div>
-
-                  <h3 className="ed-proto-title">
-                    Parabéns pelo primeiro passo.
-                  </h3>
-                  <p className="ed-proto-desc">
-                    Nossa equipe pedagógica recebeu sua solicitação e entrará em contato pelo WhatsApp{' '}
-                    <strong>{confirmation.whatsapp}</strong>. Os detalhes seguem para o e-mail do seu cadastro.
-                  </p>
-
-                  <div className="ed-proto-table">
-                    <div>
-                      <span>Condição</span>
-                      <strong>
-                        {confirmation.payment === 'parcelado'
-                          ? `${cardOfferLabel(confirmation.offer)}${
-                              confirmation.offer ? ' (Cartão)' : ''
-                            }`
-                          : confirmation.offer
-                            ? `${confirmation.offer.pix.price} à vista (Pix)`
-                            : 'Pix à vista'}
-                      </strong>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="ed-btn-outline"
-                    onClick={() => {
-                      setConfirmation(null);
-                      setName('');
-                      setWhatsapp('');
-                      setEmail('');
-                    }}
-                  >
-                    Enviar outro cadastro
-                  </button>
-                </motion.div>
-              ) : (
-                <form
-                  className="ed-form"
-                  onSubmit={handleSubmit}
-                  noValidate
-                  data-testid="enrollment-form"
-                >
-                  <div className="ed-form-header">
-                    <h3>Solicitar pré-matrícula oficial</h3>
-                    <p>Preencha seus dados para receber orientação personalizada.</p>
-                  </div>
-
-                  {/* Interactive Tactile Pills for Payment */}
-                  <div className="ed-form-group">
-                    <span className="ed-form-label">Condição preferida</span>
-                    <div className="ed-choice-pair">
-                      <button
-                        type="button"
-                        className={`ed-choice-btn${
-                          selectedPayment === 'parcelado' ? ' is-selected' : ''
-                        }`}
-                        onClick={() => onChangePayment('parcelado')}
-                      >
-                        <strong>{cardOfferLabel(offer)}</strong>
-                        <span>No cartão de crédito</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`ed-choice-btn${
-                          selectedPayment === 'pix' ? ' is-selected' : ''
-                        }`}
-                        onClick={() => onChangePayment('pix')}
-                      >
-                        <strong>{offer ? `${offer.pix.price} no Pix` : 'Pix à vista'}</strong>
-                        <span>
-                          {offer?.pix.saving ? `Economize ${offer.pix.saving}` : 'Pagamento à vista'}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="ed-field">
-                    <label htmlFor="sb-name">Nome completo</label>
-                    <input
-                      id="sb-name"
-                      type="text"
-                      placeholder="Seu nome completo"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      aria-invalid={Boolean(errors.name)}
-                    />
-                    {errors.name && (
-                      <span className="ed-error" role="alert">
-                        {errors.name}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="ed-field">
-                    <label htmlFor="sb-whatsapp">WhatsApp com DDD</label>
-                    <input
-                      id="sb-whatsapp"
-                      type="tel"
-                      inputMode="numeric"
-                      placeholder="(11) 99999-9999"
-                      value={whatsapp}
-                      onChange={(e) =>
-                        setWhatsapp(formatBrazilPhone(e.target.value))
-                      }
-                      aria-invalid={Boolean(errors.whatsapp)}
-                    />
-                    {errors.whatsapp && (
-                      <span className="ed-error" role="alert">
-                        {errors.whatsapp}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="ed-field">
-                    <label htmlFor="sb-email">E-mail</label>
-                    <input
-                      id="sb-email"
-                      type="email"
-                      placeholder="voce@email.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      aria-invalid={Boolean(errors.email)}
-                    />
-                    {errors.email && (
-                      <span className="ed-error" role="alert">
-                        {errors.email}
-                      </span>
-                    )}
-                  </div>
-
-                  {submitError && (
-                    <span
-                      className="ed-error"
-                      role="alert"
-                      data-testid="enrollment-submit-error"
-                    >
-                      {submitError}
-                    </span>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="ed-btn-emerald ed-btn-full"
-                    disabled={isSubmitting}
-                    aria-busy={isSubmitting}
-                  >
-                    <span>{isSubmitting ? 'Enviando…' : 'Quero meu diploma'}</span>
-                    <ArrowRight size={17} />
-                  </button>
-                </form>
-              )}
+              <div className="ed-form-header">
+                <h3>Solicitar pré-matrícula oficial</h3>
+                <p>Três perguntas rápidas, uma de cada vez: WhatsApp, nome e e-mail.</p>
+              </div>
+              <button
+                type="button"
+                className="ed-btn-emerald ed-btn-full"
+                onClick={onOpenEnrollment}
+                data-testid="enrollment-open"
+              >
+                <span>Quero meu diploma</span>
+                <ArrowRight size={17} />
+              </button>
             </div>
           </div>
         </div>
@@ -1358,7 +1123,7 @@ export function SupletivoConversionSections({
               <button type="button" onClick={() => onJumpSection('duvidas')}>
                 Dúvidas
               </button>
-              <button type="button" onClick={() => onJumpSection('matricula')}>
+              <button type="button" onClick={onOpenEnrollment}>
                 Matrícula
               </button>
             </nav>

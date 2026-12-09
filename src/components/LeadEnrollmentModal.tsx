@@ -1,0 +1,373 @@
+'use client';
+
+import { useEffect, useId, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
+import {
+  ENROLLMENT_STEPS,
+  formatBrazilPhone,
+  validateEnrollmentField,
+  validateEnrollmentForm,
+  type EnrollmentFieldId,
+  type EnrollmentFormInput,
+} from '../lib/supletivo-data';
+import { submitLead } from '../lib/lead-api';
+import { buildOffer, pixOfferLabel, type Offer } from '../lib/pricing';
+
+interface EnrollmentConfirmation {
+  whatsapp: string;
+  /** Offer built from the `pricing_snapshot` the API returned for this lead; null when it did not return a usable one. */
+  offer: Offer | null;
+}
+
+type FieldErrors = Partial<Record<EnrollmentFieldId, string>>;
+
+const EMPTY_VALUES: EnrollmentFormInput = { name: '', whatsapp: '', email: '' };
+const FOCUSABLE =
+  'button:not([disabled]):not([aria-disabled="true"]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+
+interface LeadEnrollmentModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+/**
+ * Step-by-step pre-enrollment: one card per field (see ENROLLMENT_STEPS), then the confirmation.
+ * Submission goes through `submitLead`, the only place that knows the API destination.
+ */
+export function LeadEnrollmentModal({ open, onClose }: LeadEnrollmentModalProps) {
+  const [values, setValues] = useState<EnrollmentFormInput>(EMPTY_VALUES);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  // Set only after the API accepted the lead; built from the frozen data that was sent and the API answer.
+  const [confirmation, setConfirmation] = useState<Readonly<EnrollmentConfirmation> | null>(null);
+
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const confirmationTitleRef = useRef<HTMLHeadingElement>(null);
+  const titleId = useId();
+  const hintId = useId();
+  const errorId = useId();
+
+  const step = ENROLLMENT_STEPS[stepIndex];
+  const isLastStep = stepIndex === ENROLLMENT_STEPS.length - 1;
+  const fieldError = errors[step.field];
+
+  const reset = () => {
+    setValues(EMPTY_VALUES);
+    setStepIndex(0);
+    setErrors({});
+    setSubmitError(null);
+    setConfirmation(null);
+  };
+
+  const requestClose = () => {
+    // A finished enrollment is cleared on close; an unfinished draft is kept so an accidental Esc loses nothing.
+    if (confirmation) reset();
+    onClose();
+  };
+  const requestCloseRef = useRef(requestClose);
+  requestCloseRef.current = requestClose;
+
+  // Remember the opener (declared first so it runs before focus moves into the dialog) and give focus back on close.
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement;
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [open]);
+
+  // Page scroll behind the dialog is locked by the story shell (TidewellStory), which owns every modal flag.
+
+  // Esc closes; Tab and focus are kept inside the dialog.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        requestCloseRef.current();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (items.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (!dialog.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && (active === first || active === dialog)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      const dialog = dialogRef.current;
+      if (dialog && event.target instanceof Node && !dialog.contains(event.target)) {
+        (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('focusin', onFocusIn);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('focusin', onFocusIn);
+    };
+  }, [open]);
+
+  // Focus the field of the current card (or the confirmation title) whenever the card changes.
+  useEffect(() => {
+    if (!open) return;
+    if (confirmation) confirmationTitleRef.current?.focus();
+    else inputRef.current?.focus();
+  }, [open, stepIndex, confirmation]);
+
+  if (!open) return null;
+
+  const goToField = (field: EnrollmentFieldId) => {
+    const index = ENROLLMENT_STEPS.findIndex((candidate) => candidate.field === field);
+    if (index >= 0) setStepIndex(index);
+  };
+
+  const handleChange = (raw: string) => {
+    const value = step.field === 'whatsapp' ? formatBrazilPhone(raw) : raw;
+    setValues((current) => ({ ...current, [step.field]: value }));
+    setErrors((current) => (current[step.field] ? { ...current, [step.field]: undefined } : current));
+    setSubmitError(null);
+  };
+
+  const submit = async () => {
+    // Frozen copy of what is validated and sent: nothing typed while the request is in flight can reach it.
+    const sent: Readonly<EnrollmentFormInput> = Object.freeze({ ...values });
+    const result = validateEnrollmentForm(sent);
+    if (!result.valid) {
+      setErrors(result.errors);
+      const firstInvalid = ENROLLMENT_STEPS.find((candidate) => result.errors[candidate.field]);
+      if (firstInvalid) goToField(firstInvalid.field);
+      return;
+    }
+    setErrors({});
+    setSubmitError(null);
+    setIsSubmitting(true);
+    const submission = await submitLead(sent);
+    setIsSubmitting(false);
+    if (!submission.ok) {
+      if (submission.field) {
+        // The API pointed at a card (e.g. EMAIL_CONFLICT): send the user back to it with the API message.
+        setErrors({ [submission.field]: submission.message });
+        goToField(submission.field);
+      } else {
+        setSubmitError(submission.message);
+      }
+      // Same card as before (no step change to refocus it): put the cursor back on the field.
+      window.requestAnimationFrame(() => inputRef.current?.focus());
+      return;
+    }
+    setConfirmation(
+      Object.freeze({
+        whatsapp: sent.whatsapp,
+        offer: buildOffer(submission.pricingSnapshot),
+      })
+    );
+  };
+
+  const handleNext = (event: { preventDefault: () => void }) => {
+    event.preventDefault();
+    if (isSubmitting) return;
+    const message = validateEnrollmentField(step.field, values);
+    if (message) {
+      setErrors((current) => ({ ...current, [step.field]: message }));
+      inputRef.current?.focus();
+      return;
+    }
+    if (isLastStep) {
+      void submit();
+      return;
+    }
+    setStepIndex(stepIndex + 1);
+  };
+
+  const handleBack = () => {
+    if (isSubmitting || stepIndex === 0) return;
+    setSubmitError(null);
+    setStepIndex(stepIndex - 1);
+  };
+
+  const describedBy = [hintId, fieldError ? errorId : null].filter(Boolean).join(' ');
+
+  return (
+    <div
+      className="sb-modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) requestClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        className="ed-modal-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={confirmation ? `${titleId}-done` : titleId}
+        tabIndex={-1}
+        data-testid="enrollment-modal"
+      >
+        <button
+          type="button"
+          className="sb-icon-close ed-modal-close"
+          onClick={requestClose}
+          aria-label="Fechar pré-matrícula"
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+
+        {confirmation ? (
+          <div className="ed-protocol-sheet ed-modal-step" data-testid="enrollment-success">
+            <div className="ed-proto-top">
+              <span className="ed-proto-check">
+                <Check size={22} strokeWidth={2.5} />
+              </span>
+              <div>
+                <span className="ed-kicker">PRÉ-MATRÍCULA REGISTRADA</span>
+                <strong className="ed-proto-code">Recebemos seus dados</strong>
+              </div>
+            </div>
+
+            <h3
+              id={`${titleId}-done`}
+              ref={confirmationTitleRef}
+              tabIndex={-1}
+              className="ed-proto-title"
+            >
+              Parabéns pelo primeiro passo.
+            </h3>
+            <p className="ed-proto-desc">
+              Nossa equipe pedagógica recebeu sua solicitação e entrará em contato pelo WhatsApp{' '}
+              <strong>{confirmation.whatsapp}</strong>. Os detalhes seguem para o e-mail do seu
+              cadastro.
+            </p>
+
+            {confirmation.offer && (
+              <div className="ed-proto-table ed-proto-table-single" data-testid="enrollment-offer">
+                <div>
+                  <span>Oferta para você</span>
+                  <strong>{pixOfferLabel(confirmation.offer)}</strong>
+                  <small>ou parcelado no cartão</small>
+                </div>
+              </div>
+            )}
+
+            <div className="ed-modal-actions">
+              <button type="button" className="ed-btn-emerald" onClick={requestClose}>
+                <span>Fechar</span>
+              </button>
+              <button type="button" className="ed-btn-outline" onClick={reset}>
+                Enviar outro cadastro
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleNext} noValidate data-testid="enrollment-form" aria-busy={isSubmitting}>
+            <div className="ed-modal-progress">
+              <span className="sb-eyebrow" aria-live="polite">
+                PASSO {stepIndex + 1} DE {ENROLLMENT_STEPS.length}
+              </span>
+              <div
+                className="ed-modal-bar"
+                role="progressbar"
+                aria-label="Progresso da pré-matrícula"
+                aria-valuemin={1}
+                aria-valuemax={ENROLLMENT_STEPS.length}
+                aria-valuenow={stepIndex + 1}
+                aria-valuetext={`Passo ${stepIndex + 1} de ${ENROLLMENT_STEPS.length}`}
+              >
+                {ENROLLMENT_STEPS.map((candidate, index) => (
+                  <span
+                    key={candidate.field}
+                    className={index <= stepIndex ? 'is-done' : undefined}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="ed-modal-step" key={step.field}>
+              <h2 id={titleId} className="ed-modal-title">
+                {step.title}
+              </h2>
+              <p id={hintId} className="ed-modal-hint">
+                {step.hint}
+              </p>
+
+              <div className="ed-field">
+                <label htmlFor={`${titleId}-input`}>{step.label}</label>
+                <input
+                  id={`${titleId}-input`}
+                  ref={inputRef}
+                  type={step.type}
+                  inputMode={step.inputMode}
+                  autoComplete={step.autoComplete}
+                  enterKeyHint={isLastStep ? 'send' : 'next'}
+                  placeholder={step.placeholder}
+                  value={values[step.field]}
+                  readOnly={isSubmitting}
+                  onChange={(event) => handleChange(event.target.value)}
+                  aria-invalid={Boolean(fieldError)}
+                  aria-describedby={describedBy}
+                  data-testid={`enrollment-${step.field}`}
+                />
+                {fieldError && (
+                  <span id={errorId} className="ed-error" role="alert" data-testid="enrollment-field-error">
+                    {fieldError}
+                  </span>
+                )}
+              </div>
+
+              {submitError && (
+                <span className="ed-error" role="alert" data-testid="enrollment-submit-error">
+                  {submitError}
+                </span>
+              )}
+            </div>
+
+            <div className="ed-modal-actions">
+              {stepIndex > 0 && (
+                <button
+                  type="button"
+                  className="ed-btn-outline"
+                  onClick={handleBack}
+                  aria-disabled={isSubmitting}
+                  data-testid="enrollment-back"
+                >
+                  <ArrowLeft size={16} aria-hidden="true" />
+                  Voltar
+                </button>
+              )}
+              <button
+                type="submit"
+                className="ed-btn-emerald ed-modal-next"
+                aria-disabled={isSubmitting}
+                data-testid="enrollment-next"
+              >
+                <span>
+                  {isSubmitting ? 'Enviando…' : isLastStep ? 'Enviar pré-matrícula' : 'Continuar'}
+                </span>
+                {!isSubmitting && <ArrowRight size={17} aria-hidden="true" />}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

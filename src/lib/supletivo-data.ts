@@ -627,16 +627,17 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   },
 ] as const;
 
+export type EnrollmentFieldId = 'whatsapp' | 'name' | 'email';
+
 export interface EnrollmentFormInput {
   name: string;
   whatsapp: string;
   email: string;
-  payment: 'parcelado' | 'pix';
 }
 
 export interface EnrollmentFormValidation {
   valid: boolean;
-  errors: Partial<Record<keyof EnrollmentFormInput, string>>;
+  errors: Partial<Record<EnrollmentFieldId, string>>;
 }
 
 /** Longest national number: DDD + 9-digit mobile. */
@@ -668,29 +669,89 @@ export function formatBrazilPhone(raw: string): string {
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}${overflow}`;
 }
 
+/** Validates one field; returns the PT-BR message to show, or null when the value is acceptable. */
+export function validateEnrollmentField(
+  field: EnrollmentFieldId,
+  input: Readonly<EnrollmentFormInput>
+): string | null {
+  switch (field) {
+    case 'name':
+      return input.name.trim().length < 3 ? 'Informe seu nome completo.' : null;
+    case 'whatsapp': {
+      const digits = extractBrazilPhoneDigits(input.whatsapp);
+      if (digits.length > BRAZIL_PHONE_MAX_DIGITS) {
+        return 'O número tem dígitos a mais. Informe só o DDD e o número (ex: 11 99999-9999); o +55 é opcional.';
+      }
+      if (digits.length < 10) {
+        return 'Informe um WhatsApp válido com DDD (ex: 11 99999-9999).';
+      }
+      return null;
+    }
+    case 'email':
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim())
+        ? null
+        : 'Informe um e-mail válido para envio dos dados de acesso.';
+  }
+}
+
+/**
+ * Ordered cards of the pre-enrollment modal, one field per card. Adding a step (for example a CPF card when
+ * the submission moves to /v1/auth/register) is one more entry here plus its field in EnrollmentFormInput.
+ */
+export interface EnrollmentStep {
+  field: EnrollmentFieldId;
+  /** Question shown as the card title. */
+  title: string;
+  /** Short helper text under the title. */
+  hint: string;
+  label: string;
+  placeholder: string;
+  type: 'text' | 'tel' | 'email';
+  inputMode: 'text' | 'tel' | 'email';
+  autoComplete: string;
+}
+
+export const ENROLLMENT_STEPS: readonly EnrollmentStep[] = [
+  {
+    field: 'whatsapp',
+    title: 'Qual é o seu WhatsApp?',
+    hint: 'Com DDD. É por ele que um orientador fala com você; o +55 é opcional.',
+    label: 'WhatsApp com DDD',
+    placeholder: '(11) 99999-9999',
+    type: 'tel',
+    inputMode: 'tel',
+    autoComplete: 'tel-national',
+  },
+  {
+    field: 'name',
+    title: 'Como você se chama?',
+    hint: 'Nome completo, como está no seu documento.',
+    label: 'Nome completo',
+    placeholder: 'Seu nome completo',
+    type: 'text',
+    inputMode: 'text',
+    autoComplete: 'name',
+  },
+  {
+    field: 'email',
+    title: 'Qual é o seu e-mail?',
+    hint: 'Os dados de acesso e os próximos passos chegam por ele.',
+    label: 'E-mail',
+    placeholder: 'voce@exemplo.com',
+    type: 'email',
+    inputMode: 'email',
+    autoComplete: 'email',
+  },
+] as const;
+
+/** Validates every field of the form (used right before submitting). */
 export function validateEnrollmentForm(
-  input: EnrollmentFormInput
+  input: Readonly<EnrollmentFormInput>
 ): EnrollmentFormValidation {
-  const errors: Partial<Record<keyof EnrollmentFormInput, string>> = {};
-  const trimmedName = input.name.trim();
-  const digits = extractBrazilPhoneDigits(input.whatsapp);
-  const trimmedEmail = input.email.trim();
-
-  if (trimmedName.length < 3) {
-    errors.name = 'Informe seu nome completo.';
+  const errors: Partial<Record<EnrollmentFieldId, string>> = {};
+  for (const step of ENROLLMENT_STEPS) {
+    const message = validateEnrollmentField(step.field, input);
+    if (message) errors[step.field] = message;
   }
-  if (digits.length > BRAZIL_PHONE_MAX_DIGITS) {
-    errors.whatsapp =
-      'O número tem dígitos a mais. Informe só o DDD e o número (ex: 11 99999-9999); o +55 é opcional.';
-  } else if (digits.length < 10) {
-    errors.whatsapp = 'Informe um WhatsApp válido com DDD (ex: 11 99999-9999).';
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-    errors.email = 'Informe um e-mail válido para envio dos dados de acesso.';
-  }
-
-  return {
-    valid: Object.keys(errors).length === 0,
-    errors,
-  };
+  return { valid: Object.keys(errors).length === 0, errors };
 }

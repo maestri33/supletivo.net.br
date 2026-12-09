@@ -1,6 +1,10 @@
 import { API_BASE_URL } from './api-base';
 import { parsePricing, type PricingTable } from './pricing';
-import { extractBrazilPhoneDigits } from './supletivo-data';
+import {
+  extractBrazilPhoneDigits,
+  type EnrollmentFieldId,
+  type EnrollmentFormInput,
+} from './supletivo-data';
 
 const ATTRIBUTION_PARAMS = [
   'utm_source',
@@ -15,16 +19,12 @@ const ATTRIBUTION_PARAMS = [
 const ATTRIBUTION_MAX_LENGTH = 255;
 const REQUEST_TIMEOUT_MS = 15000;
 
-export interface LeadSubmission {
-  name: string;
-  whatsapp: string;
-  email: string;
-  payment: 'parcelado' | 'pix';
-}
+export type LeadSubmission = EnrollmentFormInput;
 
 export type LeadSubmitResult =
   | { ok: true; pricingSnapshot: PricingTable | null }
-  | { ok: false; message: string };
+  /** `field` tells the modal which card the API message belongs to, when the API pointed at one. */
+  | { ok: false; message: string; field?: EnrollmentFieldId };
 
 const GENERIC_ERROR =
   'Não conseguimos enviar seus dados agora. Confira sua conexão e tente novamente.';
@@ -40,13 +40,23 @@ export function readAttribution(search: string): Record<string, string> {
   return out;
 }
 
-/** Registers the pre-enrollment as a lead on the Supletivo API (POST /v1/leads). */
+/** Maps an API refusal to the card that can fix it (code first, then the message of codeless errors). */
+function failedField(code: unknown, message: string): EnrollmentFieldId | undefined {
+  if (code === 'EMAIL_CONFLICT') return 'email';
+  if (/telefone|whatsapp/i.test(message)) return 'whatsapp';
+  return undefined;
+}
+
+/**
+ * Registers the pre-enrollment as a lead on the Supletivo API (POST /v1/leads).
+ * This is the single place that knows the destination and payload: moving to POST /v1/auth/register
+ * (which also needs a CPF) only changes this function and adds one step to ENROLLMENT_STEPS.
+ */
 export async function submitLead(input: Readonly<LeadSubmission>): Promise<LeadSubmitResult> {
   const body = {
     phone: extractBrazilPhoneDigits(input.whatsapp),
     name: input.name.trim(),
     email: input.email.trim(),
-    payment_method: input.payment === 'pix' ? 'pix' : 'card',
     ...readAttribution(window.location.search),
   };
 
@@ -72,15 +82,13 @@ export async function submitLead(input: Readonly<LeadSubmission>): Promise<LeadS
     }
 
     const payload: unknown = await response.json().catch(() => null);
-    const apiMessage =
-      payload && typeof payload === 'object'
-        ? ((payload as Record<string, unknown>).message ??
-          (payload as Record<string, unknown>).error)
-        : null;
+    const record =
+      payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {};
+    const apiMessage = record.message ?? record.error;
 
     // 4xx messages from the API are user-facing PT-BR validation texts.
     if (response.status >= 400 && response.status < 500 && typeof apiMessage === 'string') {
-      return { ok: false, message: apiMessage };
+      return { ok: false, message: apiMessage, field: failedField(record.code, apiMessage) };
     }
     return { ok: false, message: GENERIC_ERROR };
   } catch {

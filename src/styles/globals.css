@@ -3284,3 +3284,172 @@ body.dark-nav .tw-chapter-label {
   opacity: 0.6;
   cursor: progress;
 }
+
+/* ============================================================
+   Step-by-step pre-enrollment modal (one card per field)
+   ============================================================ */
+.ed-modal-panel {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: 36px 36px 32px;
+  border-radius: 22px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid rgba(11, 19, 36, 0.12);
+  box-shadow: 0 32px 84px rgba(11, 19, 36, 0.42);
+  outline: none;
+}
+
+.ed-modal-panel [tabindex="-1"]:focus {
+  outline: none;
+}
+
+.ed-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+.ed-modal-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 48px 26px 0;
+}
+
+.ed-modal-progress .sb-eyebrow {
+  margin: 0;
+}
+
+.ed-modal-bar {
+  display: flex;
+  gap: 6px;
+}
+
+.ed-modal-bar span {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(11, 19, 36, 0.12);
+  transition: background 0.25s ease;
+}
+
+.ed-modal-bar span.is-done {
+  background: var(--emerald);
+}
+
+.ed-modal-step {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: ed-modal-step-in 0.22s ease both;
+}
+
+@keyframes ed-modal-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ed-modal-title {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.ed-modal-hint {
+  margin: -8px 0 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.ed-modal-panel .ed-field input {
+  height: 52px;
+  font-size: 16px;
+}
+
+.ed-modal-panel .ed-proto-top {
+  padding-right: 48px;
+}
+
+.ed-modal-panel .ed-protocol-sheet {
+  align-items: stretch;
+}
+
+.ed-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.ed-modal-actions .ed-btn-outline {
+  height: 50px;
+}
+
+.ed-modal-next {
+  flex: 1;
+}
+
+.ed-modal-actions .ed-btn-emerald:only-child {
+  flex: 1;
+}
+
+.ed-btn-emerald[aria-disabled="true"],
+.ed-btn-outline[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.ed-proto-table-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ed-proto-table small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+@media (max-width: 600px) {
+  .ed-modal-panel {
+    max-height: calc(100dvh - 40px);
+    padding: 28px 20px 24px;
+    border-radius: 18px;
+  }
+
+  .ed-modal-title {
+    font-size: 23px;
+  }
+
+  .ed-modal-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .ed-modal-actions .ed-btn-outline,
+  .ed-modal-actions .ed-btn-emerald {
+    flex: none;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-modal-step {
+    animation: none;
+  }
+}
