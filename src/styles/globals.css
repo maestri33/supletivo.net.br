@@ -3441,8 +3441,11 @@ body.dark-nav .tw-chapter-label {
     align-items: stretch;
   }
 
+  /* `:only-child` is listed because the desktop `flex: 1` rule for it has higher specificity
+     and, in a column, would collapse the lone step-1 button's height. */
   .ed-modal-actions .ed-btn-outline,
-  .ed-modal-actions .ed-btn-emerald {
+  .ed-modal-actions .ed-btn-emerald,
+  .ed-modal-actions .ed-btn-emerald:only-child {
     flex: none;
     width: 100%;
   }

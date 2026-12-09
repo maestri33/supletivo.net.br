@@ -28,13 +28,15 @@ const FOCUSABLE =
 interface LeadEnrollmentModalProps {
   open: boolean;
   onClose: () => void;
+  /** Where focus goes on close when the element that opened the modal is gone (e.g. it lived in a closed dialog). */
+  fallbackFocusRef?: { readonly current: HTMLElement | null };
 }
 
 /**
  * Step-by-step pre-enrollment: one card per field (see ENROLLMENT_STEPS), then the confirmation.
  * Submission goes through `submitLead`, the only place that knows the API destination.
  */
-export function LeadEnrollmentModal({ open, onClose }: LeadEnrollmentModalProps) {
+export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnrollmentModalProps) {
   const [values, setValues] = useState<EnrollmentFormInput>(EMPTY_VALUES);
   const [stepIndex, setStepIndex] = useState(0);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -63,6 +65,8 @@ export function LeadEnrollmentModal({ open, onClose }: LeadEnrollmentModalProps)
   };
 
   const requestClose = () => {
+    // The request cannot be cancelled once sent: closing now would hide the outcome (confirmation or error).
+    if (isSubmitting) return;
     // A finished enrollment is cleared on close; an unfinished draft is kept so an accidental Esc loses nothing.
     if (confirmation) reset();
     onClose();
@@ -75,7 +79,11 @@ export function LeadEnrollmentModal({ open, onClose }: LeadEnrollmentModalProps)
     if (!open) return;
     const opener = document.activeElement;
     return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      const target =
+        opener instanceof HTMLElement && opener !== document.body && opener.isConnected
+          ? opener
+          : fallbackFocusRef?.current;
+      if (target?.isConnected) target.focus();
     };
   }, [open]);
 
@@ -228,6 +236,7 @@ export function LeadEnrollmentModal({ open, onClose }: LeadEnrollmentModalProps)
           className="sb-icon-close ed-modal-close"
           onClick={requestClose}
           aria-label="Fechar pré-matrícula"
+          aria-disabled={isSubmitting}
         >
           <X size={18} aria-hidden="true" />
         </button>

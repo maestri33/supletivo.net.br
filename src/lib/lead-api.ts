@@ -40,7 +40,11 @@ export function readAttribution(search: string): Record<string, string> {
   return out;
 }
 
-/** Maps an API refusal to the card that can fix it (code first, then the message of codeless errors). */
+/**
+ * Maps an API refusal to the card that can fix it. The error code wins when the API sends one (EMAIL_CONFLICT);
+ * an invalid phone is a plain `Error("Telefone inválido.")` on the API side, i.e. a 400 with no code, so the message
+ * is the only signal for that one.
+ */
 function failedField(code: unknown, message: string): EnrollmentFieldId | undefined {
   if (code === 'EMAIL_CONFLICT') return 'email';
   if (/telefone|whatsapp/i.test(message)) return 'whatsapp';

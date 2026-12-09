@@ -258,12 +258,20 @@ export default function TidewellStory() {
     window.scrollTo({ top: dest, behavior: 'auto' });
   };
 
+  // The explorer unmounts when it hands over to the enrollment modal, so remember what opened the explorer:
+  // that is where focus goes when the enrollment modal closes.
+  const explorerOpenerRef = useRef<HTMLElement | null>(null);
+  const enrollFallbackFocusRef = useRef<HTMLElement | null>(null);
+
   const openExplorerCard = (cardIdx: number) => {
+    const active = document.activeElement;
+    explorerOpenerRef.current = active instanceof HTMLElement ? active : null;
     setActiveCardIndex(cardIdx);
     setExplorerOpen(true);
   };
 
   const handleStartFromCard = () => {
+    enrollFallbackFocusRef.current = explorerOpenerRef.current;
     setExplorerOpen(false);
     setEnrollOpen(true);
   };
@@ -1753,7 +1761,11 @@ export default function TidewellStory() {
       />
 
       {/* Step-by-step pre-enrollment (one card per field) */}
-      <LeadEnrollmentModal open={enrollOpen} onClose={() => setEnrollOpen(false)} />
+      <LeadEnrollmentModal
+        open={enrollOpen}
+        onClose={() => setEnrollOpen(false)}
+        fallbackFocusRef={enrollFallbackFocusRef}
+      />
     </div>
   );
 }

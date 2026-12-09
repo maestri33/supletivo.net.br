@@ -11,9 +11,13 @@ export interface PricingTable {
   updated_at?: string;
 }
 
-/** Display-ready offer derived from a price table. Nothing in here is hard-coded. */
+/**
+ * Display-ready offer derived from a price table. Nothing in here is hard-coded.
+ * The only price the page shows is the Pix / cash one: card installments are shown as a count only,
+ * because the card interest is paid by the buyer and the final installment value is only known at checkout.
+ */
 export interface Offer {
-  card: { installments: number; installment: string; total: string };
+  card: { installments: number };
   pix: { price: string; strike: string | null; saving: string | null };
 }
 
@@ -84,11 +88,7 @@ export function buildOffer(table: PricingTable | null): Offer | null {
   const priceCents = promoPixCents <= pixCents ? promoPixCents : pixCents;
   const hasStrike = anchorCents !== null && anchorCents > priceCents;
   return {
-    card: {
-      installments: card.installments,
-      installment: formatCents(toCents(card.installment) as number),
-      total: formatCents(toCents(card.total) as number),
-    },
+    card: { installments: card.installments },
     pix: {
       price: formatCents(priceCents),
       strike: hasStrike ? formatCents(anchorCents) : null,
@@ -97,9 +97,9 @@ export function buildOffer(table: PricingTable | null): Offer | null {
   };
 }
 
-/** "N× de R$ x,xx", or a neutral label while the table is not available. */
+/** "Cartão de crédito em até Nx" (no amount), or a neutral label while the table is not available. */
 export function cardOfferLabel(offer: Offer | null): string {
-  return offer ? `${offer.card.installments}× de ${offer.card.installment}` : 'Cartão de crédito';
+  return offer ? `Cartão de crédito em até ${offer.card.installments}x` : 'Cartão de crédito';
 }
 
 /** "R$ x à vista no Pix", or a neutral label while the table is not available. */

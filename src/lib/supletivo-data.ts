@@ -605,7 +605,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     id: 'preco',
     question: 'Existe alguma mensalidade além do valor da matrícula?',
     answer:
-      'Não. O investimento é transparente e fechado: você escolhe entre o cartão de crédito parcelado ou o Pix à vista, com os valores vigentes exibidos na seção de investimento, sem mensalidades recorrentes nem surpresas no meio do caminho. Inclui inscrição, acesso completo ao ambiente de estudos a distância, simulados preparatórios e orientação humana até a emissão do certificado.',
+      'Não. O investimento é transparente e fechado: você escolhe entre o cartão de crédito parcelado ou o Pix à vista, com o valor à vista vigente exibido na seção de investimento (no cartão, o valor das parcelas aparece no checkout, antes de você confirmar), sem mensalidades recorrentes nem surpresas no meio do caminho. Inclui inscrição, acesso completo ao ambiente de estudos a distância, simulados preparatórios e orientação humana até a emissão do certificado.',
   },
   {
     id: 'tempo',

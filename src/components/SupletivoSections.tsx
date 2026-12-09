@@ -755,7 +755,7 @@ export function SupletivoConversionSections({
                     />
                   )}
                   <span className="ed-pay-tab-label">
-                    Cartão{offer ? ` · ${cardOfferLabel(offer)}` : ''}
+                    {cardOfferLabel(offer)}
                   </span>
                 </button>
 
@@ -821,11 +821,11 @@ export function SupletivoConversionSections({
                         MAIS ESCOLHIDO · PARCELAMENTO NO CARTÃO
                       </span>
                       <div className="ed-price-hero">
-                        <span className="ed-price-mul">{offer.card.installments}× de</span>
-                        <strong>{offer.card.installment}</strong>
+                        <span className="ed-price-mul">Cartão de crédito</span>
+                        <strong>em até {offer.card.installments}x</strong>
                       </div>
                       <p className="ed-price-sub">
-                        Total parcelado: {offer.card.total} · Liberação imediata após confirmação · Sem mensalidades extras.
+                        O valor das parcelas aparece no checkout, antes de você confirmar · Liberação imediata após confirmação · Sem mensalidades extras.
                       </p>
                     </motion.div>
                   ) : (
@@ -866,7 +866,7 @@ export function SupletivoConversionSections({
                     {!offer
                       ? 'Garantir minha vaga'
                       : selectedPayment === 'parcelado'
-                        ? `Garantir em ${cardOfferLabel(offer)}`
+                        ? 'Garantir minha vaga no cartão'
                         : `Garantir por ${offer.pix.price} no Pix`}
                   </span>
                   <ArrowRight size={17} />
@@ -883,7 +883,7 @@ export function SupletivoConversionSections({
                     ? `Ou pagar${offer ? ` ${offer.pix.price}` : ''} no Pix${
                         offer?.pix.saving ? ` (-${offer.pix.saving})` : ''
                       }`
-                    : `Ou parcelar${offer ? ` em ${cardOfferLabel(offer)}` : ' no cartão'}`}
+                    : `Ou parcelar no cartão${offer ? ` em até ${offer.card.installments}x` : ''}`}
                 </button>
               </div>
             </div>
