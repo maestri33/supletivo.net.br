@@ -167,6 +167,8 @@ export interface StoryCardItem {
   summary: string;
   metricLabel: string;
   metricValue: string;
+  /** When true, the card shows the current API price instead of `metricValue` (kept as the offline fallback). */
+  metricValueFromPricing?: boolean;
   detailPoints: readonly string[];
   ctaLabel: string;
   ctaStage: 'medio' | 'fundamental';
@@ -452,7 +454,8 @@ export const STORY_CARDS: readonly StoryCardItem[] = [
     summary:
       'Entre na plataforma, explore o material com calma e tire todas as dúvidas. Se nos primeiros 7 dias decidir que ainda não é a hora, devolvemos 100% do valor.',
     metricLabel: 'Investimento único',
-    metricValue: '12x R$ 99 ou R$ 999 Pix',
+    metricValue: 'Cartão ou Pix',
+    metricValueFromPricing: true,
     detailPoints: [
       'Sem mensalidades recorrentes ou taxas surpresa',
       'Direito de arrependimento garantido em lei (7 dias)',
@@ -600,9 +603,9 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   },
   {
     id: 'preco',
-    question: 'Existe alguma mensalidade além dos 12x de R$ 99 ou R$ 999 no Pix?',
+    question: 'Existe alguma mensalidade além do valor da matrícula?',
     answer:
-      'Não. O investimento é transparente e fechado: 12x de R$ 99 no cartão de crédito ou R$ 999 à vista no Pix, sem mensalidades recorrentes nem surpresas no meio do caminho. Inclui inscrição, acesso completo ao ambiente de estudos a distância, simulados preparatórios e orientação humana até a emissão do certificado.',
+      'Não. O investimento é transparente e fechado: você escolhe entre o cartão de crédito parcelado ou o Pix à vista, com os valores vigentes exibidos na seção de investimento, sem mensalidades recorrentes nem surpresas no meio do caminho. Inclui inscrição, acesso completo ao ambiente de estudos a distância, simulados preparatórios e orientação humana até a emissão do certificado.',
   },
   {
     id: 'tempo',
@@ -636,14 +639,33 @@ export interface EnrollmentFormValidation {
   errors: Partial<Record<keyof EnrollmentFormInput, string>>;
 }
 
+/** Longest national number: DDD + 9-digit mobile. */
+const BRAZIL_PHONE_MAX_DIGITS = 11;
+
+/**
+ * Digits of a pasted/typed WhatsApp number without the country code. The DDI 55 is removed only when it is
+ * certain to be one (12 or 13 digits starting with 55); a national number that merely starts with the DDD 55
+ * is kept. Any other oversized input is returned as is so validation can reject it instead of truncating it.
+ */
+export function extractBrazilPhoneDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) {
+    return digits.slice(2);
+  }
+  return digits;
+}
+
 export function formatBrazilPhone(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 11);
+  const national = extractBrazilPhoneDigits(raw);
+  // Digits beyond the national length are shown after the mask, never dropped silently.
+  const digits = national.slice(0, BRAZIL_PHONE_MAX_DIGITS);
+  const overflow = national.slice(BRAZIL_PHONE_MAX_DIGITS);
   if (digits.length <= 2) return digits;
   if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
   if (digits.length <= 10) {
     return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
   }
-  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}${overflow}`;
 }
 
 export function validateEnrollmentForm(
@@ -651,13 +673,16 @@ export function validateEnrollmentForm(
 ): EnrollmentFormValidation {
   const errors: Partial<Record<keyof EnrollmentFormInput, string>> = {};
   const trimmedName = input.name.trim();
-  const digits = input.whatsapp.replace(/\D/g, '');
+  const digits = extractBrazilPhoneDigits(input.whatsapp);
   const trimmedEmail = input.email.trim();
 
   if (trimmedName.length < 3) {
     errors.name = 'Informe seu nome completo.';
   }
-  if (digits.length < 10 || digits.length > 11) {
+  if (digits.length > BRAZIL_PHONE_MAX_DIGITS) {
+    errors.whatsapp =
+      'O número tem dígitos a mais. Informe só o DDD e o número (ex: 11 99999-9999); o +55 é opcional.';
+  } else if (digits.length < 10) {
     errors.whatsapp = 'Informe um WhatsApp válido com DDD (ex: 11 99999-9999).';
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {

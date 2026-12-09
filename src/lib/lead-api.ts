@@ -1,6 +1,6 @@
-const API_BASE_URL = (
-  import.meta.env.PUBLIC_API_URL ?? 'https://api.supletivo.net.br'
-).replace(/\/+$/, '');
+import { API_BASE_URL } from './api-base';
+import { parsePricing, type PricingTable } from './pricing';
+import { extractBrazilPhoneDigits } from './supletivo-data';
 
 const ATTRIBUTION_PARAMS = [
   'utm_source',
@@ -23,7 +23,7 @@ export interface LeadSubmission {
 }
 
 export type LeadSubmitResult =
-  | { ok: true }
+  | { ok: true; pricingSnapshot: PricingTable | null }
   | { ok: false; message: string };
 
 const GENERIC_ERROR =
@@ -41,9 +41,9 @@ export function readAttribution(search: string): Record<string, string> {
 }
 
 /** Registers the pre-enrollment as a lead on the Supletivo API (POST /v1/leads). */
-export async function submitLead(input: LeadSubmission): Promise<LeadSubmitResult> {
+export async function submitLead(input: Readonly<LeadSubmission>): Promise<LeadSubmitResult> {
   const body = {
-    phone: input.whatsapp.replace(/\D/g, ''),
+    phone: extractBrazilPhoneDigits(input.whatsapp),
     name: input.name.trim(),
     email: input.email.trim(),
     payment_method: input.payment === 'pix' ? 'pix' : 'card',
@@ -61,7 +61,15 @@ export async function submitLead(input: LeadSubmission): Promise<LeadSubmitResul
       signal: controller.signal,
     });
 
-    if (response.ok) return { ok: true };
+    if (response.ok) {
+      // The API answers with the price table frozen for this lead; the confirmation is built from it.
+      const created: unknown = await response.json().catch(() => null);
+      const snapshot =
+        created && typeof created === 'object'
+          ? (created as Record<string, unknown>).pricing_snapshot
+          : null;
+      return { ok: true, pricingSnapshot: parsePricing(snapshot) };
+    }
 
     const payload: unknown = await response.json().catch(() => null);
     const apiMessage =

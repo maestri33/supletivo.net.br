@@ -9,6 +9,7 @@ import {
   STORY_CARDS,
   SUPLETIVO_ASSETS,
 } from '../lib/supletivo-data';
+import { cardOfferLabel, usePricing } from '../lib/pricing';
 import {
   areCardsSettled,
   clamp,
@@ -159,6 +160,7 @@ export default function TidewellStory() {
   const [selectedPayment, setSelectedPayment] = useState<'parcelado' | 'pix'>(
     'parcelado'
   );
+  const { offer } = usePricing();
 
   const modalOpenRef = useRef(false);
   useEffect(() => {
@@ -1284,7 +1286,7 @@ export default function TidewellStory() {
                 <span className="sb-cred-sep" aria-hidden="true">·</span>
                 <span>
                   <ShieldCheck size={13} aria-hidden="true" />
-                  12x R$ 99 ou R$ 999 Pix
+                  {offer ? `${cardOfferLabel(offer)} ou ${offer.pix.price} Pix` : 'Cartão ou Pix'}
                 </span>
               </div>
               <button
@@ -1637,7 +1639,7 @@ export default function TidewellStory() {
                     } as React.CSSProperties
                   }
                 >
-                  12x de R$ 99
+                  {offer ? cardOfferLabel(offer) : 'parcelado no cartão'}
                 </span>
                 <span
                   className="tw-m-pop tw-label-sm"

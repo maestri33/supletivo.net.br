@@ -29,7 +29,21 @@ import {
   type StoryCardCategory,
 } from '../lib/supletivo-data';
 import { submitLead } from '../lib/lead-api';
+import {
+  buildOffer,
+  cardOfferLabel,
+  pixOfferLabel,
+  usePricing,
+  type Offer,
+} from '../lib/pricing';
 import { SupletivoBrandMark } from './TidewellIcons';
+
+interface EnrollmentConfirmation {
+  whatsapp: string;
+  payment: 'parcelado' | 'pix';
+  /** Offer built from the `pricing_snapshot` the API returned for this lead; null when it did not return a usable one. */
+  offer: Offer | null;
+}
 
 interface CardExplorerModalProps {
   open: boolean;
@@ -47,6 +61,7 @@ export function StoryCardExplorerModal({
   onStartEnrollment,
 }: CardExplorerModalProps) {
   const [filter, setFilter] = useState<'all' | StoryCardCategory>('all');
+  const { offer } = usePricing();
 
   useEffect(() => {
     if (!open) return;
@@ -180,7 +195,11 @@ export function StoryCardExplorerModal({
               <div className="sb-showcase-points">
                 <div className="sb-metric-line">
                   <span className="sb-metric-label">{selected.metricLabel}</span>
-                  <strong className="sb-metric-val">{selected.metricValue}</strong>
+                  <strong className="sb-metric-val">
+                    {selected.metricValueFromPricing && offer
+                      ? `${cardOfferLabel(offer)} ou ${offer.pix.price} no Pix`
+                      : selected.metricValue}
+                  </strong>
                 </div>
                 <ul className="sb-point-list">
                   {selected.detailPoints.map((pt) => (
@@ -346,7 +365,9 @@ export function SupletivoConversionSections({
   const [errors, setErrors] = useState<
     Partial<Record<keyof EnrollmentFormInput, string>>
   >({});
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  // Set only after the API accepted the lead; built from the data that was sent and the API answer, never from the live form.
+  const [confirmation, setConfirmation] = useState<Readonly<EnrollmentConfirmation> | null>(null);
+  const { status: pricingStatus, offer } = usePricing();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -361,12 +382,14 @@ export function SupletivoConversionSections({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
-    const result = validateEnrollmentForm({
+    // Frozen copy of what is validated and sent: edits made while the request is in flight cannot reach it.
+    const sent: Readonly<EnrollmentFormInput> = Object.freeze({
       name,
       whatsapp,
       email,
       payment: selectedPayment,
     });
+    const result = validateEnrollmentForm(sent);
     if (!result.valid) {
       setErrors(result.errors);
       return;
@@ -374,18 +397,19 @@ export function SupletivoConversionSections({
     setErrors({});
     setSubmitError(null);
     setIsSubmitting(true);
-    const submission = await submitLead({
-      name,
-      whatsapp,
-      email,
-      payment: selectedPayment,
-    });
+    const submission = await submitLead(sent);
     setIsSubmitting(false);
     if (!submission.ok) {
       setSubmitError(submission.message);
       return;
     }
-    setIsSubmitted(true);
+    setConfirmation(
+      Object.freeze({
+        whatsapp: sent.whatsapp,
+        payment: sent.payment,
+        offer: buildOffer(submission.pricingSnapshot),
+      })
+    );
   };
 
   return (
@@ -758,7 +782,9 @@ export function SupletivoConversionSections({
                 Um valor fechado, sem surpresas no caminho.
               </h2>
               <p className="ed-lead ed-lead-dark">
-                Escolha parcelar no cartão ou pagar à vista no Pix com desconto imediato de R$ 189. Sem mensalidades recorrentes.
+                {offer?.pix.saving
+                  ? `Escolha parcelar no cartão ou pagar à vista no Pix com desconto imediato de ${offer.pix.saving}. Sem mensalidades recorrentes.`
+                  : 'Escolha parcelar no cartão ou pagar à vista no Pix. Sem mensalidades recorrentes.'}
               </p>
 
               {/* Editorial Segmented Toggle */}
@@ -788,7 +814,9 @@ export function SupletivoConversionSections({
                       }}
                     />
                   )}
-                  <span className="ed-pay-tab-label">Cartão · 12× de R$ 99</span>
+                  <span className="ed-pay-tab-label">
+                    Cartão{offer ? ` · ${cardOfferLabel(offer)}` : ''}
+                  </span>
                 </button>
 
                 <button
@@ -813,15 +841,35 @@ export function SupletivoConversionSections({
                     />
                   )}
                   <span className="ed-pay-tab-label">
-                    Pix à vista · -R$ 189
+                    Pix à vista{offer?.pix.saving ? ` · -${offer.pix.saving}` : ''}
                   </span>
                 </button>
               </div>
 
               {/* Monumental Price Display */}
-              <div className="ed-price-stage">
+              <div className="ed-price-stage" aria-live="polite">
                 <AnimatePresence mode="wait">
-                  {selectedPayment === 'parcelado' ? (
+                  {!offer ? (
+                    <motion.div
+                      key="unavailable"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.24 }}
+                      data-testid="pricing-unavailable"
+                    >
+                      <span className="ed-price-eyebrow">
+                        {pricingStatus === 'loading'
+                          ? 'CARREGANDO OS VALORES VIGENTES'
+                          : 'VALORES INDISPONÍVEIS NO MOMENTO'}
+                      </span>
+                      <p className="ed-price-sub">
+                        {pricingStatus === 'loading'
+                          ? 'Buscando a tabela de valores atual…'
+                          : 'Não conseguimos carregar os valores agora. Atualize a página ou envie sua pré-matrícula: nossa equipe confirma o valor vigente no WhatsApp.'}
+                      </p>
+                    </motion.div>
+                  ) : selectedPayment === 'parcelado' ? (
                     <motion.div
                       key="parcelado"
                       initial={{ opacity: 0, y: 10 }}
@@ -833,11 +881,11 @@ export function SupletivoConversionSections({
                         MAIS ESCOLHIDO · PARCELAMENTO NO CARTÃO
                       </span>
                       <div className="ed-price-hero">
-                        <span className="ed-price-mul">12× de</span>
-                        <strong>R$ 99</strong>
+                        <span className="ed-price-mul">{offer.card.installments}× de</span>
+                        <strong>{offer.card.installment}</strong>
                       </div>
                       <p className="ed-price-sub">
-                        Total parcelado: R$ 1.188 · Liberação imediata após confirmação · Sem mensalidades extras.
+                        Total parcelado: {offer.card.total} · Liberação imediata após confirmação · Sem mensalidades extras.
                       </p>
                     </motion.div>
                   ) : (
@@ -849,11 +897,15 @@ export function SupletivoConversionSections({
                       transition={{ duration: 0.24 }}
                     >
                       <span className="ed-price-eyebrow ed-eyebrow-emerald">
-                        ECONOMIA DIRETA DE R$ 189 NO PIX
+                        {offer.pix.saving
+                          ? `ECONOMIA DIRETA DE ${offer.pix.saving} NO PIX`
+                          : 'PAGAMENTO À VISTA NO PIX'}
                       </span>
                       <div className="ed-price-hero">
-                        <span className="ed-price-strike">R$ 1.188</span>
-                        <strong>R$ 999</strong>
+                        {offer.pix.strike && (
+                          <span className="ed-price-strike">{offer.pix.strike}</span>
+                        )}
+                        <strong>{offer.pix.price}</strong>
                       </div>
                       <p className="ed-price-sub">
                         Pagamento único à vista no Pix · Sem comprometer limite do cartão · Liberação instantânea.
@@ -871,9 +923,11 @@ export function SupletivoConversionSections({
                   onClick={() => handleChoosePaymentAndEnroll(selectedPayment)}
                 >
                   <span>
-                    {selectedPayment === 'parcelado'
-                      ? 'Garantir em 12× de R$ 99'
-                      : 'Garantir por R$ 999 no Pix'}
+                    {!offer
+                      ? 'Garantir minha vaga'
+                      : selectedPayment === 'parcelado'
+                        ? `Garantir em ${cardOfferLabel(offer)}`
+                        : `Garantir por ${offer.pix.price} no Pix`}
                   </span>
                   <ArrowRight size={17} />
                 </button>
@@ -888,8 +942,10 @@ export function SupletivoConversionSections({
                   }
                 >
                   {selectedPayment === 'parcelado'
-                    ? 'Ou pagar R$ 999 no Pix (-R$ 189)'
-                    : 'Ou parcelar em 12× de R$ 99'}
+                    ? `Ou pagar${offer ? ` ${offer.pix.price}` : ''} no Pix${
+                        offer?.pix.saving ? ` (-${offer.pix.saving})` : ''
+                      }`
+                    : `Ou parcelar${offer ? ` em ${cardOfferLabel(offer)}` : ' no cartão'}`}
                 </button>
               </div>
             </div>
@@ -1053,8 +1109,10 @@ export function SupletivoConversionSections({
                   <span>Condição selecionada</span>
                   <strong>
                     {selectedPayment === 'parcelado'
-                      ? '12× de R$ 99 no cartão'
-                      : 'R$ 999 à vista no Pix (-R$ 189)'}
+                      ? `${cardOfferLabel(offer)}${offer ? ' no cartão' : ''}`
+                      : `${pixOfferLabel(offer)}${
+                          offer?.pix.saving ? ` (-${offer.pix.saving})` : ''
+                        }`}
                   </strong>
                 </div>
               </div>
@@ -1077,7 +1135,7 @@ export function SupletivoConversionSections({
 
             {/* Right: Architectural Warm-Ivory Pre-Enrollment Desk */}
             <div className="ed-enroll-desk">
-              {isSubmitted ? (
+              {confirmation ? (
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -1099,21 +1157,24 @@ export function SupletivoConversionSections({
                   </div>
 
                   <h3 className="ed-proto-title">
-                    Parabéns pelo primeiro passo, {name.trim().split(' ')[0]}.
+                    Parabéns pelo primeiro passo.
                   </h3>
                   <p className="ed-proto-desc">
                     Nossa equipe pedagógica recebeu sua solicitação e entrará em contato pelo WhatsApp{' '}
-                    <strong>{whatsapp}</strong>, além de enviar os detalhes para{' '}
-                    <strong>{email}</strong>.
+                    <strong>{confirmation.whatsapp}</strong>. Os detalhes seguem para o e-mail do seu cadastro.
                   </p>
 
                   <div className="ed-proto-table">
                     <div>
                       <span>Condição</span>
                       <strong>
-                        {selectedPayment === 'parcelado'
-                          ? '12× de R$ 99 (Cartão)'
-                          : 'R$ 999 à vista (Pix)'}
+                        {confirmation.payment === 'parcelado'
+                          ? `${cardOfferLabel(confirmation.offer)}${
+                              confirmation.offer ? ' (Cartão)' : ''
+                            }`
+                          : confirmation.offer
+                            ? `${confirmation.offer.pix.price} à vista (Pix)`
+                            : 'Pix à vista'}
                       </strong>
                     </div>
                   </div>
@@ -1122,7 +1183,7 @@ export function SupletivoConversionSections({
                     type="button"
                     className="ed-btn-outline"
                     onClick={() => {
-                      setIsSubmitted(false);
+                      setConfirmation(null);
                       setName('');
                       setWhatsapp('');
                       setEmail('');
@@ -1154,7 +1215,7 @@ export function SupletivoConversionSections({
                         }`}
                         onClick={() => onChangePayment('parcelado')}
                       >
-                        <strong>12× de R$ 99</strong>
+                        <strong>{cardOfferLabel(offer)}</strong>
                         <span>No cartão de crédito</span>
                       </button>
                       <button
@@ -1164,8 +1225,10 @@ export function SupletivoConversionSections({
                         }`}
                         onClick={() => onChangePayment('pix')}
                       >
-                        <strong>R$ 999 no Pix</strong>
-                        <span>Economize R$ 189</span>
+                        <strong>{offer ? `${offer.pix.price} no Pix` : 'Pix à vista'}</strong>
+                        <span>
+                          {offer?.pix.saving ? `Economize ${offer.pix.saving}` : 'Pagamento à vista'}
+                        </span>
                       </button>
                     </div>
                   </div>
