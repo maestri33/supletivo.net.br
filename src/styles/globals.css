@@ -782,7 +782,7 @@ body.dark-nav .tw-chapter-label {
 
 .tw-card-num {
   font-family: var(--font-display), sans-serif;
-  font-size: max(9px, calc(var(--cw) * 0.052px));
+  font-size: max(11px, calc(var(--cw) * 0.052px));
   font-weight: 700;
   color: var(--gold-soft);
   letter-spacing: 0.06em;
@@ -790,7 +790,7 @@ body.dark-nav .tw-chapter-label {
 }
 
 .tw-card-label {
-  font-size: max(9.5px, calc(var(--cw) * 0.06px));
+  font-size: max(11px, calc(var(--cw) * 0.06px));
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.15;
@@ -931,7 +931,7 @@ body.dark-nav .tw-chapter-label {
 }
 
 .sb-folio-top {
-  font-size: max(7.5px, calc(var(--camw) * 0.033));
+  font-size: max(11px, calc(var(--camw) * 0.033));
   font-weight: 700;
   letter-spacing: 0.2em;
   color: rgba(245, 216, 135, 0.9);
@@ -969,14 +969,14 @@ body.dark-nav .tw-chapter-label {
 
 .sb-folio-bottom strong {
   font-family: var(--font-display), sans-serif;
-  font-size: max(9px, calc(var(--camw) * 0.044));
+  font-size: max(11px, calc(var(--camw) * 0.044));
   font-weight: 700;
   letter-spacing: 0.14em;
   color: #f6d887;
 }
 
 .sb-folio-bottom span {
-  font-size: max(7.5px, calc(var(--camw) * 0.03));
+  font-size: max(11px, calc(var(--camw) * 0.03));
   letter-spacing: 0.14em;
   color: rgba(246, 216, 135, 0.72);
 }
@@ -1139,7 +1139,7 @@ body.dark-nav .tw-chapter-label {
 }
 
 .tw-label-sm {
-  font-size: calc(var(--mfs) * 0.24);
+  font-size: max(11px, calc(var(--mfs) * 0.24));
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1;
@@ -2325,7 +2325,7 @@ body.dark-nav .tw-chapter-label {
   background: rgba(11, 19, 36, 0.76);
   backdrop-filter: blur(8px);
   color: #ffffff;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -2492,7 +2492,6 @@ body.dark-nav .tw-chapter-label {
   color: var(--ink);
   font-family: inherit;
   font-size: 14.5px;
-  outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -3079,7 +3078,7 @@ body.dark-nav .tw-chapter-label {
 }
 
 .sb-thumb-sub {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -3455,4 +3454,148 @@ body.dark-nav .tw-chapter-label {
   .ed-modal-step {
     animation: none;
   }
+}
+
+/* =========================================================
+   10. Accessibility floor (issue #4): focus ring, touch targets,
+   skip link. Spacing, size and focus only; no visual direction change.
+   ========================================================= */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+}
+
+/* Dark surfaces get the light accent so the ring keeps its contrast. */
+body.dark-nav .tw-nav :focus-visible,
+body.dark-nav .tw-chapter-rail :focus-visible,
+.ed-obsidian :focus-visible,
+.ed-footer :focus-visible,
+.sb-manifesto-skip:focus-visible {
+  outline-color: var(--emerald-soft);
+}
+
+/* The nav CTA is clipped by a reveal clip-path, so its ring is drawn inside. */
+.tw-nav-cta:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -5px;
+}
+
+body.dark-nav .tw-nav .tw-nav-cta:focus-visible {
+  outline-color: var(--dark);
+}
+
+.ed-field input:focus-visible,
+.ed-field select:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+}
+
+.sb-skip-link {
+  position: fixed;
+  top: -120px;
+  left: 12px;
+  z-index: 200;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--emerald);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sb-skip-link:focus-visible {
+  top: 12px;
+  outline-color: #ffffff;
+  outline-offset: -5px;
+}
+
+/* Touch targets: 44px minimum on phones and touch devices. */
+@media (max-width: 600px), (pointer: coarse) {
+  .tw-logo,
+  .sb-scroll-cue,
+  .sb-manifesto-skip,
+  .ed-pay-tab,
+  .ed-footer-brand,
+  .ed-footer-nav button,
+  .ed-btn-ghost-dark,
+  .ed-inline-link,
+  .ed-link-action,
+  .sb-filter-btn {
+    min-height: 44px;
+  }
+
+  .tw-nav-cta {
+    height: max(44px, calc(42 * var(--n)));
+  }
+
+  .tw-process-cta {
+    height: max(44px, calc(var(--pfs) * 0.74));
+  }
+
+  .sb-icon-close,
+  .sb-round-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .ed-footer-brand,
+  .ed-footer-nav button,
+  .ed-btn-ghost-dark {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .ed-footer-nav {
+    gap: 0 24px;
+  }
+
+  /* The underline moves off the border so the hit area can grow without
+     pushing the rule away from the text. */
+  .ed-link-action {
+    position: relative;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .ed-link-action::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 9px;
+    height: 1.5px;
+    background: var(--ink);
+    transition: background-color 0.2s ease;
+  }
+
+  .ed-link-action:hover::after {
+    background: var(--emerald);
+  }
+
+  .ed-field input,
+  .ed-field select {
+    font-size: 16px;
+  }
+}
+
+/* Narrow phones: keep a gap between the logo and the nav CTA. */
+@media (max-width: 400px) {
+  .tw-nav {
+    padding: 0 12px;
+  }
+
+  .tw-nav-cta {
+    gap: 5px;
+    padding: 0 9px 0 11px;
+  }
+}
+
+/* Skip-link target is a container, not a control. */
+#top:focus-visible {
+  outline: none;
 }

@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
@@ -39,6 +40,35 @@ interface CardExplorerModalProps {
   onStartEnrollment: () => void;
 }
 
+/**
+ * Roving-tabindex keyboard handling for radiogroups and tablists: arrows, Home and End move
+ * focus to the neighbouring item and activate it (selection follows focus).
+ */
+function handleRovingKeys(
+  e: ReactKeyboardEvent<HTMLElement>,
+  itemSelector: string,
+) {
+  const keys = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'];
+  if (!keys.includes(e.key)) return;
+  const items = Array.from(
+    e.currentTarget.querySelectorAll<HTMLElement>(itemSelector),
+  );
+  const current = items.indexOf(document.activeElement as HTMLElement);
+  if (current < 0 || items.length === 0) return;
+  e.preventDefault();
+  let next = current;
+  if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = items.length - 1;
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowDown')
+    next = (current + 1) % items.length;
+  else next = (current - 1 + items.length) % items.length;
+  items[next].focus();
+  items[next].click();
+}
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function StoryCardExplorerModal({
   open,
   activeIndex,
@@ -48,14 +78,43 @@ export function StoryCardExplorerModal({
 }: CardExplorerModalProps) {
   const [filter, setFilter] = useState<'all' | StoryCardCategory>('all');
   const { offer } = usePricing();
+  const drawerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    drawerRef.current
+      ?.querySelector<HTMLElement>('.sb-icon-close')
+      ?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !drawerRef.current) return;
+      const focusables = Array.from(
+        drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      ).filter((el) => el.getClientRects().length > 0);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (!active || !drawerRef.current.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      opener?.focus({ preventScroll: true });
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -84,7 +143,7 @@ export function StoryCardExplorerModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="sb-drawer">
+      <div className="sb-drawer" ref={drawerRef}>
         <div className="sb-drawer-header">
           <div>
             <p className="sb-eyebrow">ACERVO COMPLETO · 12 ETAPAS E HISTÓRIAS</p>
@@ -103,7 +162,12 @@ export function StoryCardExplorerModal({
           </button>
         </div>
 
-        <div className="sb-filter-row" role="tablist" aria-label="Filtrar cartões">
+        <div
+          className="sb-filter-row"
+          role="tablist"
+          aria-label="Filtrar cartões"
+          onKeyDown={(e) => handleRovingKeys(e, '[role="tab"]')}
+        >
           {(
             [
               ['all', 'Todos (12)'],
@@ -116,7 +180,10 @@ export function StoryCardExplorerModal({
               key={key}
               type="button"
               role="tab"
+              id={`explorer-tab-${key}`}
               aria-selected={filter === key}
+              aria-controls="explorer-thumbs"
+              tabIndex={filter === key ? 0 : -1}
               className={`sb-filter-btn${filter === key ? ' is-active' : ''}`}
               onClick={() => {
                 setFilter(key);
@@ -208,7 +275,12 @@ export function StoryCardExplorerModal({
             </div>
           </div>
 
-          <div className="sb-thumb-grid">
+          <div
+            className="sb-thumb-grid"
+            id="explorer-thumbs"
+            role="tabpanel"
+            aria-labelledby={`explorer-tab-${filter}`}
+          >
             {filtered.map((item) => {
               const isSelected = item.index === selected.index;
               return (
@@ -382,6 +454,7 @@ export function SupletivoConversionSections({
                 className="ed-index-list"
                 role="radiogroup"
                 aria-label="Faixa etária"
+                onKeyDown={(e) => handleRovingKeys(e, '[role="radio"]')}
               >
                 {(
                   [
@@ -412,6 +485,7 @@ export function SupletivoConversionSections({
                       type="button"
                       role="radio"
                       aria-checked={active}
+                      tabIndex={active ? 0 : -1}
                       data-testid={`age-btn-${opt.id}`}
                       className={`ed-index-row${active ? ' is-active' : ''}`}
                       onClick={() => setAgeBracket(opt.id)}
@@ -576,6 +650,7 @@ export function SupletivoConversionSections({
                       type="button"
                       className="ed-step-trigger"
                       aria-expanded={isActive}
+                      aria-controls={isActive ? `step-panel-${idx}` : undefined}
                       onClick={() => setActiveStepIdx(idx)}
                     >
                       <span className="ed-step-big-num">{step.num}</span>
@@ -599,6 +674,7 @@ export function SupletivoConversionSections({
                             ease: [0.22, 1, 0.36, 1],
                           }}
                           className="ed-step-collapse"
+                          id={`step-panel-${idx}`}
                         >
                           <div className="ed-step-detail-inner">
                             <p>{step.body}</p>
@@ -732,10 +808,14 @@ export function SupletivoConversionSections({
                 className="ed-pay-toggle"
                 role="tablist"
                 aria-label="Forma de pagamento"
+                onKeyDown={(e) => handleRovingKeys(e, '[role="tab"]')}
               >
                 <button
                   type="button"
                   role="tab"
+                  id="pay-tab-parcelado"
+                  aria-controls="pay-panel"
+                  tabIndex={selectedPayment === 'parcelado' ? 0 : -1}
                   aria-selected={selectedPayment === 'parcelado'}
                   data-testid="pay-toggle-parcelado"
                   className={`ed-pay-tab${
@@ -762,6 +842,9 @@ export function SupletivoConversionSections({
                 <button
                   type="button"
                   role="tab"
+                  id="pay-tab-pix"
+                  aria-controls="pay-panel"
+                  tabIndex={selectedPayment === 'pix' ? 0 : -1}
                   aria-selected={selectedPayment === 'pix'}
                   data-testid="pay-toggle-pix"
                   className={`ed-pay-tab${
@@ -787,7 +870,13 @@ export function SupletivoConversionSections({
               </div>
 
               {/* Monumental Price Display */}
-              <div className="ed-price-stage" aria-live="polite">
+              <div
+                className="ed-price-stage"
+                id="pay-panel"
+                role="tabpanel"
+                aria-labelledby={`pay-tab-${selectedPayment}`}
+                aria-live="polite"
+              >
                 <AnimatePresence mode="wait">
                   {!offer ? (
                     <motion.div
@@ -965,6 +1054,7 @@ export function SupletivoConversionSections({
                       type="button"
                       className="ed-faq-trigger"
                       aria-expanded={isOpen}
+                      aria-controls={isOpen ? `faq-panel-${item.id}` : undefined}
                       data-testid={`faq-${item.id}`}
                       onClick={() =>
                         setOpenFaqId((prev) => (prev === item.id ? '' : item.id))
@@ -990,6 +1080,7 @@ export function SupletivoConversionSections({
                             ease: [0.22, 1, 0.36, 1],
                           }}
                           className="ed-faq-collapse"
+                          id={`faq-panel-${item.id}`}
                         >
                           <p className="ed-faq-answer">{item.answer}</p>
                         </motion.div>
