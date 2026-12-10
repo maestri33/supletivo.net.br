@@ -908,7 +908,7 @@ body.dark-nav .tw-chapter-label {
 }
 
 .sb-folio-header strong,
-.sb-folio-header span {
+.sb-folio-header > span {
   display: block;
   text-wrap: balance;
 }
@@ -920,11 +920,41 @@ body.dark-nav .tw-chapter-label {
   letter-spacing: 0.025em;
 }
 
-.sb-folio-header span {
+.sb-folio-header > span {
   margin-top: 0.45em;
   font-size: max(13px, calc(var(--camw) * 0.032));
   line-height: 1.22;
   color: var(--ink-soft);
+}
+
+/* Never split the modality name: "Ensino Médio" and "Educação de Jovens e Adultos" are unbreakable halves. */
+.sb-folio-sub-a,
+.sb-folio-sub-b {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.sb-folio-frame {
+  container-type: inline-size;
+}
+
+/* Too narrow for one line: break after "Ensino Médio" and drop the dot. */
+@container (max-width: 282px) {
+  .sb-folio-sub-dot {
+    display: none;
+  }
+
+  .sb-folio-sub-a {
+    display: block;
+  }
+}
+
+/* Tiny frame (short landscape phones): shrink the subtitle so the unbreakable
+   "Educação de Jovens e Adultos" line stays inside the border. */
+@container (max-width: 190px) {
+  .sb-folio-header > span {
+    font-size: min(13px, 6.8cqw);
+  }
 }
 
 .sb-folio-name {
@@ -969,6 +999,7 @@ body.dark-nav .tw-chapter-label {
   object-fit: cover;
   border: 1px solid var(--gold);
 }
+
 .tw-sky-words {
   position: absolute;
   font-size: var(--sfs);

@@ -1469,12 +1469,16 @@ export default function TidewellStory() {
                   ref={diplomaRef}
                   className="sb-diploma-folio"
                   role="img"
-                  aria-label="Certificado de conclusão do Ensino Médio na Educação de Jovens e Adultos, em papel claro com moldura verde e dourada, linhas para o nome e as duas assinaturas e selo dourado."
+                  aria-label="Ilustração de um certificado de conclusão do Ensino Médio"
                 >
                   <div className="sb-folio-frame" aria-hidden="true">
                     <div className="sb-folio-header">
                       <strong>CERTIFICADO DE CONCLUSÃO</strong>
-                      <span>Ensino Médio · Educação de Jovens e Adultos</span>
+                      <span>
+                        <span className="sb-folio-sub-a">Ensino Médio</span>
+                        <span className="sb-folio-sub-dot"> · </span>
+                        <span className="sb-folio-sub-b">Educação de Jovens e Adultos</span>
+                      </span>
                     </div>
                     <div className="sb-folio-name" />
                     <div className="sb-folio-body" />
