@@ -80,6 +80,11 @@ export function StoryCardExplorerModal({
   const { offer } = usePricing();
   const drawerRef = useRef<HTMLDivElement>(null);
 
+  // The parent passes an inline onClose; keep the latest in a ref so the
+  // focus effect below runs only when the drawer opens or closes.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
@@ -88,7 +93,7 @@ export function StoryCardExplorerModal({
       ?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key !== 'Tab' || !drawerRef.current) return;
@@ -115,7 +120,7 @@ export function StoryCardExplorerModal({
       window.removeEventListener('keydown', onKey);
       opener?.focus({ preventScroll: true });
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

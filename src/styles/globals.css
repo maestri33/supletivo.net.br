@@ -782,7 +782,7 @@ body.dark-nav .tw-chapter-label {
 
 .tw-card-num {
   font-family: var(--font-display), sans-serif;
-  font-size: max(11px, calc(var(--cw) * 0.052px));
+  font-size: max(9px, calc(var(--cw) * 0.052px));
   font-weight: 700;
   color: var(--gold-soft);
   letter-spacing: 0.06em;
@@ -790,7 +790,7 @@ body.dark-nav .tw-chapter-label {
 }
 
 .tw-card-label {
-  font-size: max(11px, calc(var(--cw) * 0.06px));
+  font-size: max(9.5px, calc(var(--cw) * 0.06px));
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.15;
@@ -931,7 +931,7 @@ body.dark-nav .tw-chapter-label {
 }
 
 .sb-folio-top {
-  font-size: max(11px, calc(var(--camw) * 0.033));
+  font-size: max(7.5px, calc(var(--camw) * 0.033));
   font-weight: 700;
   letter-spacing: 0.2em;
   color: rgba(245, 216, 135, 0.9);
@@ -969,14 +969,14 @@ body.dark-nav .tw-chapter-label {
 
 .sb-folio-bottom strong {
   font-family: var(--font-display), sans-serif;
-  font-size: max(11px, calc(var(--camw) * 0.044));
+  font-size: max(9px, calc(var(--camw) * 0.044));
   font-weight: 700;
   letter-spacing: 0.14em;
   color: #f6d887;
 }
 
 .sb-folio-bottom span {
-  font-size: max(11px, calc(var(--camw) * 0.03));
+  font-size: max(7.5px, calc(var(--camw) * 0.03));
   letter-spacing: 0.14em;
   color: rgba(246, 216, 135, 0.72);
 }
@@ -1139,7 +1139,7 @@ body.dark-nav .tw-chapter-label {
 }
 
 .tw-label-sm {
-  font-size: max(11px, calc(var(--mfs) * 0.24));
+  font-size: calc(var(--mfs) * 0.24);
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1;
@@ -2325,7 +2325,7 @@ body.dark-nav .tw-chapter-label {
   background: rgba(11, 19, 36, 0.76);
   backdrop-filter: blur(8px);
   color: #ffffff;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -3078,7 +3078,7 @@ body.dark-nav .tw-chapter-label {
 }
 
 .sb-thumb-sub {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -3598,4 +3598,36 @@ body.dark-nav .tw-nav .tw-nav-cta:focus-visible {
 /* Skip-link target is a container, not a control. */
 #top:focus-visible {
   outline: none;
+}
+
+/* Text floor: 11px minimum, phones only so the desktop layout stays as on main. */
+@media (max-width: 600px) {
+  .tw-card-num {
+    font-size: max(11px, calc(var(--cw) * 0.052px));
+  }
+
+  .tw-card-label {
+    font-size: max(11px, calc(var(--cw) * 0.06px));
+  }
+
+  .sb-folio-top {
+    font-size: max(11px, calc(var(--camw) * 0.033));
+  }
+
+  .sb-folio-bottom strong {
+    font-size: max(11px, calc(var(--camw) * 0.044));
+  }
+
+  .sb-folio-bottom span {
+    font-size: max(11px, calc(var(--camw) * 0.03));
+  }
+
+  .tw-label-sm {
+    font-size: max(11px, calc(var(--mfs) * 0.24));
+  }
+
+  .ed-enroll-photo-tag,
+  .sb-thumb-sub {
+    font-size: 11px;
+  }
 }
