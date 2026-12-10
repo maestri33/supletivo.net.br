@@ -2513,6 +2513,16 @@ body.dark-nav .tw-chapter-label {
   color: #b42318;
 }
 
+/* Way out of an "already registered" refusal: next to the error, same size, clearly a link. */
+.ed-error-link {
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--emerald);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* Protocol Certificate Confirmation */
 .ed-protocol-sheet {
   display: flex;
@@ -3397,6 +3407,23 @@ body.dark-nav .tw-chapter-label {
 
 .ed-modal-actions .ed-btn-outline {
   height: 50px;
+}
+
+/* The confirmation can carry three buttons; they wrap onto a second line instead of squeezing their labels. */
+.ed-protocol-sheet .ed-modal-actions {
+  flex-wrap: wrap;
+}
+
+.ed-protocol-sheet .ed-modal-actions > * {
+  white-space: nowrap;
+}
+
+.ed-nowrap {
+  white-space: nowrap;
+}
+
+.ed-wrap-anywhere {
+  overflow-wrap: anywhere;
 }
 
 .ed-modal-next {

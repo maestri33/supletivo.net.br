@@ -1158,7 +1158,7 @@ export function SupletivoConversionSections({
             <div className="ed-enroll-desk">
               <div className="ed-form-header">
                 <h3>Solicitar pré-matrícula oficial</h3>
-                <p>Três perguntas rápidas, uma de cada vez: WhatsApp, nome e e-mail.</p>
+                <p>Três perguntas rápidas, uma de cada vez: WhatsApp, CPF e e-mail.</p>
               </div>
               <button
                 type="button"
