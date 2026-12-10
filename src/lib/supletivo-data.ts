@@ -627,11 +627,13 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   },
 ] as const;
 
-export type EnrollmentFieldId = 'whatsapp' | 'name' | 'email';
+export type EnrollmentFieldId = 'whatsapp' | 'cpf' | 'name' | 'email';
 
 export interface EnrollmentFormInput {
+  /** Only filled when the registration did not get an answer; the API otherwise finds the name by itself. */
   name: string;
   whatsapp: string;
+  cpf: string;
   email: string;
 }
 
@@ -669,6 +671,40 @@ export function formatBrazilPhone(raw: string): string {
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}${overflow}`;
 }
 
+const CPF_DIGITS = 11;
+
+/** Only the digits of a typed or pasted CPF, cut at the 11 a CPF has. */
+export function extractCpfDigits(raw: string): string {
+  return raw.replace(/\D/g, '').slice(0, CPF_DIGITS);
+}
+
+/** Applies the 000.000.000-00 mask to whatever digits exist so far. */
+export function formatCpf(raw: string): string {
+  const digits = extractCpfDigits(raw);
+  if (digits.length <= 3) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 3)}.${digits.slice(3)}`;
+  if (digits.length <= 9) return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
+  return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+}
+
+function cpfCheckDigit(digits: readonly number[]): number {
+  // Weights run from length + 1 down to 2 over the digits before the one being computed.
+  const sum = digits.reduce((total, digit, index) => total + digit * (digits.length + 1 - index), 0);
+  const remainder = (sum * 10) % 11;
+  return remainder === 10 ? 0 : remainder;
+}
+
+/** True when the value has 11 digits, is not a repeated digit and both check digits match. */
+export function isValidCpf(raw: string): boolean {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length !== CPF_DIGITS || /^(\d)\1{10}$/.test(digits)) return false;
+  const numbers = Array.from(digits, Number);
+  return (
+    cpfCheckDigit(numbers.slice(0, 9)) === numbers[9] &&
+    cpfCheckDigit(numbers.slice(0, 10)) === numbers[10]
+  );
+}
+
 /** Validates one field; returns the PT-BR message to show, or null when the value is acceptable. */
 export function validateEnrollmentField(
   field: EnrollmentFieldId,
@@ -677,6 +713,12 @@ export function validateEnrollmentField(
   switch (field) {
     case 'name':
       return input.name.trim().length < 3 ? 'Informe seu nome completo.' : null;
+    case 'cpf': {
+      if (extractCpfDigits(input.cpf).length < CPF_DIGITS) {
+        return 'Informe seu CPF com os 11 números.';
+      }
+      return isValidCpf(input.cpf) ? null : 'Este CPF não parece válido. Confira os números e tente de novo.';
+    }
     case 'whatsapp': {
       const digits = extractBrazilPhoneDigits(input.whatsapp);
       if (digits.length > BRAZIL_PHONE_MAX_DIGITS) {
@@ -695,8 +737,8 @@ export function validateEnrollmentField(
 }
 
 /**
- * Ordered cards of the pre-enrollment modal, one field per card. Adding a step (for example a CPF card when
- * the submission moves to /v1/auth/register) is one more entry here plus its field in EnrollmentFormInput.
+ * Ordered cards of the pre-enrollment modal, one field per card. The name is deliberately not here: the API
+ * finds it from the CPF, so NAME_FALLBACK_STEP is added only when the registration did not get an answer.
  */
 export interface EnrollmentStep {
   field: EnrollmentFieldId;
@@ -707,7 +749,7 @@ export interface EnrollmentStep {
   label: string;
   placeholder: string;
   type: 'text' | 'tel' | 'email';
-  inputMode: 'text' | 'tel' | 'email';
+  inputMode: 'text' | 'tel' | 'email' | 'numeric';
   autoComplete: string;
 }
 
@@ -723,14 +765,15 @@ export const ENROLLMENT_STEPS: readonly EnrollmentStep[] = [
     autoComplete: 'tel-national',
   },
   {
-    field: 'name',
-    title: 'Como você se chama?',
-    hint: 'Nome completo, como está no seu documento.',
-    label: 'Nome completo',
-    placeholder: 'Seu nome completo',
+    field: 'cpf',
+    title: 'Qual é o seu CPF?',
+    hint: 'Digite só os números. Buscamos seu nome pelo CPF, então você não precisa digitar.',
+    label: 'CPF',
+    placeholder: '000.000.000-00',
     type: 'text',
-    inputMode: 'text',
-    autoComplete: 'name',
+    inputMode: 'numeric',
+    // The browser has no reason to offer saved values for a document number.
+    autoComplete: 'off',
   },
   {
     field: 'email',
@@ -744,12 +787,25 @@ export const ENROLLMENT_STEPS: readonly EnrollmentStep[] = [
   },
 ] as const;
 
-/** Validates every field of the form (used right before submitting). */
+/** Extra card shown after the e-mail card, only when the registration could not be completed automatically. */
+export const NAME_FALLBACK_STEP: EnrollmentStep = {
+  field: 'name',
+  title: 'Como você se chama?',
+  hint: 'Não conseguimos buscar seu nome agora. Informe seu nome completo, como está no documento.',
+  label: 'Nome completo',
+  placeholder: 'Seu nome completo',
+  type: 'text',
+  inputMode: 'text',
+  autoComplete: 'name',
+};
+
+/** Validates every field of the given cards (used right before submitting). */
 export function validateEnrollmentForm(
-  input: Readonly<EnrollmentFormInput>
+  input: Readonly<EnrollmentFormInput>,
+  steps: readonly EnrollmentStep[] = ENROLLMENT_STEPS
 ): EnrollmentFormValidation {
   const errors: Partial<Record<EnrollmentFieldId, string>> = {};
-  for (const step of ENROLLMENT_STEPS) {
+  for (const step of steps) {
     const message = validateEnrollmentField(step.field, input);
     if (message) errors[step.field] = message;
   }

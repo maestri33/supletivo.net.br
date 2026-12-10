@@ -4,24 +4,36 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
 import {
   ENROLLMENT_STEPS,
+  NAME_FALLBACK_STEP,
   formatBrazilPhone,
+  formatCpf,
   validateEnrollmentField,
   validateEnrollmentForm,
   type EnrollmentFieldId,
   type EnrollmentFormInput,
 } from '../lib/supletivo-data';
-import { submitLead } from '../lib/lead-api';
+import { registerEnrollment, submitLead } from '../lib/lead-api';
 import { buildOffer, pixOfferLabel, type Offer } from '../lib/pricing';
 
-interface EnrollmentConfirmation {
-  whatsapp: string;
-  /** Offer built from the `pricing_snapshot` the API returned for this lead; null when it did not return a usable one. */
-  offer: Offer | null;
-}
+/** What the visitor is told after the API accepted the data; each kind says only what that path really does. */
+type EnrollmentConfirmation =
+  | {
+      kind: 'registered';
+      whatsapp: string;
+      email: string;
+      /** Payment link from the register answer; the button is shown only when there is one. */
+      checkoutUrl: string | null;
+    }
+  | {
+      kind: 'lead';
+      whatsapp: string;
+      /** Offer built from the `pricing_snapshot` the API returned for this lead; null when it did not return a usable one. */
+      offer: Offer | null;
+    };
 
 type FieldErrors = Partial<Record<EnrollmentFieldId, string>>;
 
-const EMPTY_VALUES: EnrollmentFormInput = { name: '', whatsapp: '', email: '' };
+const EMPTY_VALUES: EnrollmentFormInput = { name: '', whatsapp: '', cpf: '', email: '' };
 const FOCUSABLE =
   'button:not([disabled]):not([aria-disabled="true"]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
@@ -34,7 +46,8 @@ interface LeadEnrollmentModalProps {
 
 /**
  * Step-by-step pre-enrollment: one card per field (see ENROLLMENT_STEPS), then the confirmation.
- * Submission goes through `submitLead`, the only place that knows the API destination.
+ * The name card exists only after the registration did not get an answer. Requests go through
+ * `registerEnrollment` and `submitLead`, the only places that know the API destinations.
  */
 export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnrollmentModalProps) {
   const [values, setValues] = useState<EnrollmentFormInput>(EMPTY_VALUES);
@@ -42,6 +55,11 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
+  // True once the registration did not get an answer: the name card is part of the flow and the lead write finishes it.
+  const [nameStepOpen, setNameStepOpen] = useState(false);
+  // Set when the phone already has an account, to offer the way to the portal login under the error.
+  const [portalLoginUrl, setPortalLoginUrl] = useState<string | null>(null);
   // Set only after the API accepted the lead; built from the frozen data that was sent and the API answer.
   const [confirmation, setConfirmation] = useState<Readonly<EnrollmentConfirmation> | null>(null);
 
@@ -52,8 +70,9 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
   const hintId = useId();
   const errorId = useId();
 
-  const step = ENROLLMENT_STEPS[stepIndex];
-  const isLastStep = stepIndex === ENROLLMENT_STEPS.length - 1;
+  const steps = nameStepOpen ? [...ENROLLMENT_STEPS, NAME_FALLBACK_STEP] : ENROLLMENT_STEPS;
+  const step = steps[stepIndex];
+  const isLastStep = stepIndex === steps.length - 1;
   const fieldError = errors[step.field];
 
   const reset = () => {
@@ -61,6 +80,8 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
     setStepIndex(0);
     setErrors({});
     setSubmitError(null);
+    setNameStepOpen(false);
+    setPortalLoginUrl(null);
     setConfirmation(null);
   };
 
@@ -145,48 +166,83 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
   if (!open) return null;
 
   const goToField = (field: EnrollmentFieldId) => {
-    const index = ENROLLMENT_STEPS.findIndex((candidate) => candidate.field === field);
+    const index = steps.findIndex((candidate) => candidate.field === field);
     if (index >= 0) setStepIndex(index);
   };
 
   const handleChange = (raw: string) => {
-    const value = step.field === 'whatsapp' ? formatBrazilPhone(raw) : raw;
+    const value =
+      step.field === 'whatsapp' ? formatBrazilPhone(raw) : step.field === 'cpf' ? formatCpf(raw) : raw;
     setValues((current) => ({ ...current, [step.field]: value }));
     setErrors((current) => (current[step.field] ? { ...current, [step.field]: undefined } : current));
     setSubmitError(null);
+    setPortalLoginUrl(null);
+  };
+
+  const showRefusal = (message: string, field?: EnrollmentFieldId) => {
+    if (field) {
+      // The API pointed at a card (e.g. EMAIL_CONFLICT): send the user back to it with the API message.
+      setErrors({ [field]: message });
+      goToField(field);
+    } else {
+      setSubmitError(message);
+    }
+    // When the card stays the same, no step change refocuses the field: put the cursor back on it.
+    window.requestAnimationFrame(() => inputRef.current?.focus());
   };
 
   const submit = async () => {
     // Frozen copy of what is validated and sent: nothing typed while the request is in flight can reach it.
     const sent: Readonly<EnrollmentFormInput> = Object.freeze({ ...values });
-    const result = validateEnrollmentForm(sent);
+    const result = validateEnrollmentForm(sent, steps);
     if (!result.valid) {
       setErrors(result.errors);
-      const firstInvalid = ENROLLMENT_STEPS.find((candidate) => result.errors[candidate.field]);
+      const firstInvalid = steps.find((candidate) => result.errors[candidate.field]);
       if (firstInvalid) goToField(firstInvalid.field);
       return;
     }
     setErrors({});
     setSubmitError(null);
+    setPortalLoginUrl(null);
     setIsSubmitting(true);
-    const submission = await submitLead(sent);
-    setIsSubmitting(false);
-    if (!submission.ok) {
-      if (submission.field) {
-        // The API pointed at a card (e.g. EMAIL_CONFLICT): send the user back to it with the API message.
-        setErrors({ [submission.field]: submission.message });
-        goToField(submission.field);
-      } else {
-        setSubmitError(submission.message);
+
+    if (nameStepOpen) {
+      // The registration did not get an answer, so the typed name goes with the lead.
+      const lead = await submitLead(sent);
+      setIsSubmitting(false);
+      if (!lead.ok) {
+        showRefusal(lead.message, lead.field);
+        return;
       }
-      // Same card as before (no step change to refocus it): put the cursor back on the field.
-      window.requestAnimationFrame(() => inputRef.current?.focus());
+      setConfirmation(
+        Object.freeze({
+          kind: 'lead' as const,
+          whatsapp: sent.whatsapp,
+          offer: buildOffer(lead.pricingSnapshot),
+        })
+      );
+      return;
+    }
+
+    const registration = await registerEnrollment(sent, { onRetry: () => setIsRetrying(true) });
+    setIsSubmitting(false);
+    setIsRetrying(false);
+    if (registration.status === 'lookup_unavailable') {
+      setNameStepOpen(true);
+      setStepIndex(ENROLLMENT_STEPS.length);
+      return;
+    }
+    if (registration.status === 'refused') {
+      setPortalLoginUrl(registration.portalLoginUrl ?? null);
+      showRefusal(registration.message, registration.field);
       return;
     }
     setConfirmation(
       Object.freeze({
+        kind: 'registered' as const,
         whatsapp: sent.whatsapp,
-        offer: buildOffer(submission.pricingSnapshot),
+        email: sent.email.trim(),
+        checkoutUrl: registration.checkoutUrl,
       })
     );
   };
@@ -210,6 +266,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
   const handleBack = () => {
     if (isSubmitting || stepIndex === 0) return;
     setSubmitError(null);
+    setPortalLoginUrl(null);
     setStepIndex(stepIndex - 1);
   };
 
@@ -261,13 +318,21 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
             >
               Parabéns pelo primeiro passo.
             </h3>
-            <p className="ed-proto-desc">
-              Nossa equipe pedagógica recebeu sua solicitação e entrará em contato pelo WhatsApp{' '}
-              <strong>{confirmation.whatsapp}</strong>. Os detalhes seguem para o e-mail do seu
-              cadastro.
-            </p>
+            {confirmation.kind === 'registered' ? (
+              <p className="ed-proto-desc">
+                Vamos enviar o link de pagamento da sua matrícula para o WhatsApp{' '}
+                <strong className="ed-nowrap">{confirmation.whatsapp}</strong> e para o e-mail{' '}
+                <strong className="ed-wrap-anywhere">{confirmation.email}</strong>.
+              </p>
+            ) : (
+              <p className="ed-proto-desc">
+                Nossa equipe pedagógica recebeu sua solicitação e entrará em contato pelo WhatsApp{' '}
+                <strong className="ed-nowrap">{confirmation.whatsapp}</strong>. Os detalhes seguem para o e-mail do seu
+                cadastro.
+              </p>
+            )}
 
-            {confirmation.offer && (
+            {confirmation.kind === 'lead' && confirmation.offer && (
               <div className="ed-proto-table ed-proto-table-single" data-testid="enrollment-offer">
                 <div>
                   <span>Oferta para você</span>
@@ -278,7 +343,29 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
             )}
 
             <div className="ed-modal-actions">
-              <button type="button" className="ed-btn-emerald" onClick={requestClose}>
+              {confirmation.kind === 'registered' && confirmation.checkoutUrl && (
+                <a
+                  className="ed-btn-emerald"
+                  href={confirmation.checkoutUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="enrollment-checkout"
+                >
+                  <span>
+                    Pagar agora
+                    <span className="sb-visually-hidden"> (abre em outra aba)</span>
+                  </span>
+                </a>
+              )}
+              <button
+                type="button"
+                className={
+                  confirmation.kind === 'registered' && confirmation.checkoutUrl
+                    ? 'ed-btn-outline'
+                    : 'ed-btn-emerald'
+                }
+                onClick={requestClose}
+              >
                 <span>Fechar</span>
               </button>
               <button type="button" className="ed-btn-outline" onClick={reset}>
@@ -290,18 +377,18 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
           <form onSubmit={handleNext} noValidate data-testid="enrollment-form" aria-busy={isSubmitting}>
             <div className="ed-modal-progress">
               <span className="sb-eyebrow" aria-live="polite">
-                PASSO {stepIndex + 1} DE {ENROLLMENT_STEPS.length}
+                PASSO {stepIndex + 1} DE {steps.length}
               </span>
               <div
                 className="ed-modal-bar"
                 role="progressbar"
                 aria-label="Progresso da pré-matrícula"
                 aria-valuemin={1}
-                aria-valuemax={ENROLLMENT_STEPS.length}
+                aria-valuemax={steps.length}
                 aria-valuenow={stepIndex + 1}
-                aria-valuetext={`Passo ${stepIndex + 1} de ${ENROLLMENT_STEPS.length}`}
+                aria-valuetext={`Passo ${stepIndex + 1} de ${steps.length}`}
               >
-                {ENROLLMENT_STEPS.map((candidate, index) => (
+                {steps.map((candidate, index) => (
                   <span
                     key={candidate.field}
                     className={index <= stepIndex ? 'is-done' : undefined}
@@ -340,6 +427,18 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
                     {fieldError}
                   </span>
                 )}
+                {fieldError && portalLoginUrl && (
+                  <a
+                    className="ed-error-link"
+                    href={portalLoginUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="enrollment-portal-login"
+                  >
+                    Entrar no portal do aluno
+                    <span className="sb-visually-hidden"> (abre em outra aba)</span>
+                  </a>
+                )}
               </div>
 
               {submitError && (
@@ -348,6 +447,15 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
                 </span>
               )}
             </div>
+
+            {/* Always rendered so assistive technology registers the region before its text changes. */}
+            <p role="status" className="ed-modal-status">
+              {isRetrying
+                ? 'Tentando de novo…'
+                : isSubmitting
+                  ? 'Enviando seus dados. Pode levar até um minuto.'
+                  : ''}
+            </p>
 
             <div className="ed-modal-actions">
               {stepIndex > 0 && (
@@ -369,7 +477,13 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
                 data-testid="enrollment-next"
               >
                 <span>
-                  {isSubmitting ? 'Enviando…' : isLastStep ? 'Enviar pré-matrícula' : 'Continuar'}
+                  {isRetrying
+                    ? 'Tentando de novo…'
+                    : isSubmitting
+                      ? 'Enviando…'
+                      : isLastStep
+                        ? 'Enviar pré-matrícula'
+                        : 'Continuar'}
                 </span>
                 {!isSubmitting && <ArrowRight size={17} aria-hidden="true" />}
               </button>
