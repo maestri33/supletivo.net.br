@@ -1472,9 +1472,12 @@ export default function TidewellStory() {
                   aria-label="Ilustração de um certificado de conclusão do Ensino Médio"
                 >
                   <div className="sb-folio-frame" aria-hidden="true">
+                    <span className="sb-folio-crest" />
+                    <span className="sb-folio-watermark" />
                     <div className="sb-folio-header">
                       <strong>CERTIFICADO DE CONCLUSÃO</strong>
-                      <span>
+                      <span className="sb-folio-flourish" />
+                      <span className="sb-folio-sub">
                         <span className="sb-folio-sub-a">Ensino Médio</span>
                         <span className="sb-folio-sub-dot"> · </span>
                         <span className="sb-folio-sub-b">Educação de Jovens e Adultos</span>
@@ -1483,7 +1486,10 @@ export default function TidewellStory() {
                     <div className="sb-folio-name" />
                     <div className="sb-folio-body" />
                     <div className="sb-folio-signatures">
-                      <img className="sb-folio-seal" src={SUPLETIVO_ASSETS.diplomaSeal} alt="" />
+                      <span className="sb-folio-rosette">
+                        <span className="sb-folio-burst" />
+                        <img className="sb-folio-seal" src={SUPLETIVO_ASSETS.diplomaSeal} alt="" />
+                      </span>
                     </div>
                   </div>
                 </div>

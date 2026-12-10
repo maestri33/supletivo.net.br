@@ -864,14 +864,25 @@ body.dark-nav .tw-chapter-label {
   z-index: 2;
 }
 
+/* The illustrated diploma. The paper tones and foil gold are local to the object: the page keeps its own tokens. */
 .sb-diploma-folio {
+  --paper-lit: #fdf9ec;
+  --paper-warm: #f2e6c6;
+  --foil: #a97a0c;
+  --foil-lit: #f0cf74;
+  --stroke: color-mix(in srgb, var(--ink-soft) 62%, transparent);
+  --band: max(5px, calc(var(--camw) * 0.014));
   position: relative;
   width: 100%;
   height: 100%;
   padding: 3.2%;
-  background: linear-gradient(115deg, var(--bg-surface), var(--bg) 70%);
+  /* Fine dot grain, aged edges, then the warm parchment ramp. */
+  background:
+    radial-gradient(rgba(120, 86, 20, 0.06) 0.6px, transparent 0.9px) 0 0 / 3px 3px,
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(168, 122, 30, 0.16) 100%),
+    linear-gradient(115deg, var(--paper-lit), var(--paper-warm) 82%);
   box-shadow:
-    0 1px 0 #d7c7a4, 1px 2px 0 #d7c7a4,
+    0 1px 0 #d2bf93, 1px 2px 0 #d2bf93,
     0 calc(var(--camw) * 0.055) calc(var(--camw) * 0.09) rgba(11, 19, 36, 0.28);
   transform-origin: 50% 48%;
   will-change: transform;
@@ -882,46 +893,152 @@ body.dark-nav .tw-chapter-label {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(118deg, transparent 40%, rgba(245, 216, 135, 0.19) 50%, transparent 60%);
+  background: linear-gradient(118deg, transparent 40%, rgba(245, 216, 135, 0.15) 50%, transparent 60%);
   background-size: 200% 100%;
   background-position: var(--sheen-x, 50%) center;
 }
 
+/* Phones show the sheet small, so the same sheen covers a larger share of it. */
+.tw-root[data-mob="true"] .sb-diploma-folio::after {
+  opacity: 0.6;
+}
+
+/* Outer rule of the double frame. The ornament band and the inner rule are its pseudo-elements. */
 .sb-folio-frame {
-  --corner: radial-gradient(circle, var(--gold) 1.5px, transparent 2px);
+  position: relative;
+  container-type: inline-size;
   height: 100%;
-  border: 3px double var(--emerald);
-  outline: 1px solid var(--gold);
+  border: 1px solid var(--emerald);
+  outline: 1px solid var(--foil);
   outline-offset: 2px;
-  background:
-    var(--corner) top left, var(--corner) top right,
-    var(--corner) bottom left, var(--corner) bottom right;
-  background-size: 12px 12px;
-  background-repeat: no-repeat;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-evenly;
-  padding: 1% 4%;
+  padding: calc(var(--band) + 3%) calc(var(--band) + 2%) calc(var(--band) + 1.5%);
   color: var(--emerald-hover);
   text-align: center;
 }
 
+/* Diamond lattice band between the two rules. The mask cuts out the middle so only the ring is painted. */
+.sb-folio-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: var(--band);
+  background:
+    repeating-linear-gradient(45deg, var(--foil) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-45deg, var(--foil) 0 1px, transparent 1px 4px);
+  opacity: 0.7;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* Inner rule with a double quarter-circle flourish in each corner. */
+.sb-folio-frame::after {
+  --r1: max(11px, calc(var(--camw) * 0.04));
+  --r2: calc(var(--r1) * 0.55);
+  --arc1: transparent calc(var(--r1) - 1.5px), var(--foil) calc(var(--r1) - 1px), var(--foil) var(--r1), transparent calc(var(--r1) + 0.5px);
+  --arc2: transparent calc(var(--r2) - 1.5px), var(--foil) calc(var(--r2) - 1px), var(--foil) var(--r2), transparent calc(var(--r2) + 0.5px);
+  content: "";
+  position: absolute;
+  inset: var(--band);
+  border: 1px solid var(--emerald);
+  background:
+    radial-gradient(circle var(--r1) at 0 0, var(--arc1)) 0 0 / var(--r1) var(--r1) no-repeat,
+    radial-gradient(circle var(--r1) at 100% 0, var(--arc1)) 100% 0 / var(--r1) var(--r1) no-repeat,
+    radial-gradient(circle var(--r1) at 0 100%, var(--arc1)) 0 100% / var(--r1) var(--r1) no-repeat,
+    radial-gradient(circle var(--r1) at 100% 100%, var(--arc1)) 100% 100% / var(--r1) var(--r1) no-repeat,
+    radial-gradient(circle var(--r2) at 0 0, var(--arc2)) 0 0 / var(--r2) var(--r2) no-repeat,
+    radial-gradient(circle var(--r2) at 100% 0, var(--arc2)) 100% 0 / var(--r2) var(--r2) no-repeat,
+    radial-gradient(circle var(--r2) at 0 100%, var(--arc2)) 0 100% / var(--r2) var(--r2) no-repeat,
+    radial-gradient(circle var(--r2) at 100% 100%, var(--arc2)) 100% 100% / var(--r2) var(--r2) no-repeat;
+  pointer-events: none;
+}
+
+/* Keystone on the top rule. It sits on the frame edge so it takes no height from the text. */
+.sb-folio-crest {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max(14px, calc(var(--camw) * 0.045));
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: var(--paper-lit);
+  border: 1px solid var(--emerald);
+  outline: 1px solid var(--foil);
+  outline-offset: 2px;
+}
+
+.sb-folio-crest::after {
+  content: "";
+  position: absolute;
+  inset: 26%;
+  background: var(--foil);
+}
+
+/* Concentric guilloche rings, faded toward the edge, behind the text. */
+.sb-folio-watermark {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 42%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, rgba(169, 122, 12, 0.34) 0 1px, transparent 1px 4px);
+  -webkit-mask: radial-gradient(circle, #000 15%, transparent 68%);
+  mask: radial-gradient(circle, #000 15%, transparent 68%);
+  pointer-events: none;
+}
+
+.sb-folio-header,
+.sb-folio-name,
+.sb-folio-body,
+.sb-folio-signatures {
+  position: relative;
+}
+
 .sb-folio-header strong,
-.sb-folio-header > span {
+.sb-folio-sub {
   display: block;
   text-wrap: balance;
 }
 
 .sb-folio-header strong {
   font-family: var(--font-display), sans-serif;
-  font-size: max(16px, calc(var(--camw) * 0.051));
-  line-height: 1.1;
-  letter-spacing: 0.025em;
+  font-size: max(16px, calc(var(--camw) * 0.046));
+  line-height: 1.15;
+  letter-spacing: 0.06em;
 }
 
-.sb-folio-header > span {
-  margin-top: 0.45em;
+/* Rule with a centre diamond between the title and the subtitle. */
+.sb-folio-flourish {
+  display: block;
+  position: relative;
+  width: 46%;
+  height: 7px;
+  margin: 0.5em auto 0;
+  background:
+    linear-gradient(var(--foil), var(--foil)) 0 50% / calc(50% - 7px) 1px no-repeat,
+    linear-gradient(var(--foil), var(--foil)) 100% 50% / calc(50% - 7px) 1px no-repeat;
+}
+
+.sb-folio-flourish::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  background: var(--foil);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.sb-folio-sub {
+  margin-top: 0.4em;
   font-size: max(13px, calc(var(--camw) * 0.032));
   line-height: 1.22;
   color: var(--ink-soft);
@@ -934,11 +1051,84 @@ body.dark-nav .tw-chapter-label {
   white-space: nowrap;
 }
 
-.sb-folio-frame {
-  container-type: inline-size;
+.sb-folio-name {
+  width: 58%;
+  border-bottom: 1px solid var(--emerald);
 }
 
-/* Below this width the one-line subtitle no longer fits; a dot left at a line end would look like a stray mark, so stack the halves. */
+/* Three rules of different lengths read as a paragraph of text. */
+.sb-folio-body {
+  width: 76%;
+  height: max(10px, calc(var(--camw) * 0.034));
+  background:
+    linear-gradient(var(--stroke), var(--stroke)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--stroke), var(--stroke)) 0 50% / 100% 1px no-repeat,
+    linear-gradient(var(--stroke), var(--stroke)) 50% 100% / 58% 1px no-repeat;
+}
+
+.sb-folio-signatures {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  width: 88%;
+}
+
+.sb-folio-signatures::before,
+.sb-folio-signatures::after {
+  content: "";
+  width: 30%;
+  margin-bottom: 3%;
+  border-bottom: 1px solid var(--stroke);
+}
+
+/* Rosette: a gold starburst around the brand seal, with two ribbon tails behind it. */
+.sb-folio-rosette {
+  position: relative;
+  isolation: isolate;
+  width: 19%;
+  aspect-ratio: 1;
+}
+
+.sb-folio-rosette::before,
+.sb-folio-rosette::after {
+  content: "";
+  position: absolute;
+  top: 55%;
+  width: 34%;
+  height: 58%;
+  background: linear-gradient(var(--emerald), var(--emerald-hover));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  z-index: -1;
+}
+
+.sb-folio-rosette::before {
+  left: 16%;
+  transform: rotate(9deg);
+}
+
+.sb-folio-rosette::after {
+  right: 16%;
+  transform: rotate(-9deg);
+}
+
+.sb-folio-burst {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 34% 28%, var(--foil-lit), var(--gold) 58%, var(--foil));
+  clip-path: polygon(100.0% 50.0%, 92.2% 58.4%, 96.2% 69.1%, 85.8% 73.9%, 85.4% 85.4%, 73.9% 85.8%, 69.1% 96.2%, 58.4% 92.2%, 50.0% 100.0%, 41.6% 92.2%, 30.9% 96.2%, 26.1% 85.8%, 14.6% 85.4%, 14.2% 73.9%, 3.8% 69.1%, 7.8% 58.4%, 0.0% 50.0%, 7.8% 41.6%, 3.8% 30.9%, 14.2% 26.1%, 14.6% 14.6%, 26.1% 14.2%, 30.9% 3.8%, 41.6% 7.8%, 50.0% 0.0%, 58.4% 7.8%, 69.1% 3.8%, 73.9% 14.2%, 85.4% 14.6%, 85.8% 26.1%, 96.2% 30.9%, 92.2% 41.6%);
+}
+
+.sb-folio-seal {
+  position: absolute;
+  inset: 20%;
+  width: 60%;
+  height: 60%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--foil-lit);
+}
+
+/* Below this width the one-line subtitle does not fit; a dot left at a line end would look like a stray mark, so stack the halves. */
 @container (max-width: 282px) {
   .sb-folio-sub-dot {
     display: none;
@@ -947,57 +1137,36 @@ body.dark-nav .tw-chapter-label {
   .sb-folio-sub-a {
     display: block;
   }
+
+  /* The stacked subtitle takes a line more, so the title and the paragraph rules take less height. */
+  .sb-folio-header strong {
+    font-size: 14px;
+  }
+
+  .sb-folio-flourish {
+    margin-top: 0.35em;
+  }
+
+  .sb-folio-body {
+    height: 7px;
+    background:
+      linear-gradient(var(--stroke), var(--stroke)) 0 0 / 100% 1px no-repeat,
+      linear-gradient(var(--stroke), var(--stroke)) 50% 100% / 62% 1px no-repeat;
+  }
 }
 
 /* Tiny frame (short landscape phones): shrink the subtitle so the unbreakable
    "Educação de Jovens e Adultos" line stays inside the border. */
 @container (max-width: 190px) {
-  .sb-folio-header > span {
+  .sb-folio-sub {
     font-size: min(13px, 6.8cqw);
   }
-}
 
-.sb-folio-name {
-  width: 66%;
-  border-bottom: 1px solid var(--emerald);
-}
-
-.sb-folio-body {
-  width: 72%;
-  height: calc(var(--camw) * 0.023);
-  border-top: 1px solid var(--line-strong);
-}
-
-.sb-folio-body::after {
-  content: "";
-  display: block;
-  width: 76%;
-  height: 100%;
-  margin: auto;
-  border-bottom: 1px solid var(--line-strong);
-}
-
-.sb-folio-signatures {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  width: 86%;
-}
-
-.sb-folio-signatures::before,
-.sb-folio-signatures::after {
-  content: "";
-  width: 31%;
-  margin-bottom: 3%;
-  border-bottom: 1px solid var(--muted);
-}
-
-.sb-folio-seal {
-  width: 17%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid var(--gold);
+  /* No room for the ornament rule or the paragraph rules: the title, name line and seal carry the sheet. */
+  .sb-folio-flourish,
+  .sb-folio-body {
+    display: none;
+  }
 }
 
 .tw-sky-words {
