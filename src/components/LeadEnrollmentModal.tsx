@@ -46,7 +46,7 @@ interface LeadEnrollmentModalProps {
 
 /**
  * Step-by-step pre-enrollment: one card per field (see ENROLLMENT_STEPS), then the confirmation.
- * The name card exists only after the registration did not get an answer. Requests go through
+ * The name card exists only after the registration could not be completed. Requests go through
  * `registerEnrollment` and `submitLead`, the only places that know the API destinations.
  */
 export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnrollmentModalProps) {
@@ -56,7 +56,8 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
-  // True once the registration did not get an answer: the name card is part of the flow and the lead write finishes it.
+  // True when the registration could not be completed: the name card is part of the flow and the lead
+  // write finishes it.
   const [nameStepOpen, setNameStepOpen] = useState(false);
   // Set when the phone already has an account, to offer the way to the portal login under the error.
   const [portalLoginUrl, setPortalLoginUrl] = useState<string | null>(null);
@@ -207,7 +208,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
     setIsSubmitting(true);
 
     if (nameStepOpen) {
-      // The registration did not get an answer, so the typed name goes with the lead.
+      // The registration could not be completed, so the typed name goes with the lead.
       const lead = await submitLead(sent);
       setIsSubmitting(false);
       if (!lead.ok) {
@@ -374,7 +375,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
             </div>
           </div>
         ) : (
-          <form onSubmit={handleNext} noValidate data-testid="enrollment-form" aria-busy={isSubmitting}>
+          <form onSubmit={handleNext} noValidate data-testid="enrollment-form">
             <div className="ed-modal-progress">
               <span className="sb-eyebrow" aria-live="polite">
                 PASSO {stepIndex + 1} DE {steps.length}

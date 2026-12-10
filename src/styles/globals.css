@@ -2514,7 +2514,8 @@ body.dark-nav .tw-chapter-label {
 }
 
 /* Way out of an "already registered" refusal: shown under the error, underlined so it reads as a link and not as
-   part of the error text. The flex box centres the text inside the 44px touch box that phones give it. */
+   part of the error text. The flex box centres the text inside the 44px touch box that narrow or touch
+   screens give it. */
 .ed-error-link {
   display: inline-flex;
   align-items: center;
@@ -3429,7 +3430,8 @@ body.dark-nav .tw-chapter-label {
   overflow-wrap: anywhere;
 }
 
-/* Wait notice under the field. An empty region takes no height, so the card does not jump when it fills. */
+/* Wait notice under the field. While empty it takes no height; with text the card grows by its 12px
+   margin plus the text lines. */
 .ed-modal-status {
   margin: 0;
   font-size: 13px;
