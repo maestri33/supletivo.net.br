@@ -22,8 +22,8 @@ const REQUEST_TIMEOUT_MS = 15000;
 // The API retries the CPF lookup by itself, so a register call can run longer than a plain write, and this limit
 // can be shorter than the API's own worst case.
 const REGISTER_TIMEOUT_MS = 25000;
-// The second attempt follows only a refused CPF lookup that the API retried on its own, so it gets a
-// shorter wait: a visitor who is stuck behind a blocked dialog should reach the name card soon.
+// The second attempt follows only a refused CPF lookup (code CPFHUB_UNAVAILABLE). It gets a shorter
+// wait: a visitor who is stuck behind a blocked dialog should reach the name card soon.
 const REGISTER_RETRY_TIMEOUT_MS = 12000;
 // The only answer the browser repeats: the API sends this code before it creates the checkout or writes
 // the account, so nothing was stored.
@@ -185,8 +185,8 @@ export async function registerEnrollment(
 }
 
 /**
- * Registers the pre-enrollment as a lead (POST /v1/leads). Only used when `registerEnrollment` could not get
- * the name from the CPF, so this is the one write that carries a typed name.
+ * Registers the pre-enrollment as a lead (POST /v1/leads). Only used when `registerEnrollment` returned
+ * `lookup_unavailable`, so this is the one write that carries a typed name.
  */
 export async function submitLead(input: Readonly<LeadSubmission>): Promise<LeadSubmitResult> {
   const answer = await postJson(
