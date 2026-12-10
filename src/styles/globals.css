@@ -938,7 +938,7 @@ body.dark-nav .tw-chapter-label {
   container-type: inline-size;
 }
 
-/* Too narrow for one line: break after "Ensino Médio" and drop the dot. */
+/* Below this width the one-line subtitle no longer fits; a dot left at a line end would look like a stray mark, so stack the halves. */
 @container (max-width: 282px) {
   .sb-folio-sub-dot {
     display: none;

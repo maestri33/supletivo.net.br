@@ -539,7 +539,7 @@ export function computeSkyState(
 
   // Keep the sheet legible on phones while the sky window opens.
   const revealScale = lerp(m.mob ? 0.9 : 0.55, 1, eSky);
-  // Ease the wider sheet past the corner headlines after they fade.
+  // Cubic curve keeps the zoom small until the corner headlines have faded.
   const zoomScale = 1 + q ** 3 * 28;
   const blackoutOpacity = clamp((q - 0.45) / (0.85 - 0.45), 0, 1);
   const skyWordsOpacity = 1 - clamp((q - 0.02) / 0.18, 0, 1);
