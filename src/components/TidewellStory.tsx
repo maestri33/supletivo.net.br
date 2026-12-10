@@ -1469,23 +1469,17 @@ export default function TidewellStory() {
                   ref={diplomaRef}
                   className="sb-diploma-folio"
                   role="img"
-                  aria-label="Diploma oficial Supletivo Brasil em capa dura verde esmeralda e selo dourado"
+                  aria-label="Certificado de conclusão do Ensino Médio na Educação de Jovens e Adultos, em papel claro com moldura verde e dourada, linhas para o nome e as duas assinaturas e selo dourado."
                 >
-                  <div className="sb-folio-sheen" aria-hidden="true" />
-                  <div className="sb-folio-frame">
+                  <div className="sb-folio-frame" aria-hidden="true">
                     <div className="sb-folio-header">
-                      <span className="sb-folio-top">REPÚBLICA FEDERATIVA · EJA</span>
-                      <span className="sb-folio-rule" aria-hidden="true" />
+                      <strong>CERTIFICADO DE CONCLUSÃO</strong>
+                      <span>Ensino Médio · Educação de Jovens e Adultos</span>
                     </div>
-                    <div
-                      className="sb-folio-seal"
-                      style={{
-                        backgroundImage: `url("${SUPLETIVO_ASSETS.diplomaSeal}")`,
-                      }}
-                    />
-                    <div className="sb-folio-bottom">
-                      <strong>CERTIFICADO OFICIAL</strong>
-                      <span>LEI FEDERAL Nº 9.394/96 · CEE</span>
+                    <div className="sb-folio-name" />
+                    <div className="sb-folio-body" />
+                    <div className="sb-folio-signatures">
+                      <img className="sb-folio-seal" src={SUPLETIVO_ASSETS.diplomaSeal} alt="" />
                     </div>
                   </div>
                 </div>

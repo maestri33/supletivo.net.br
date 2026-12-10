@@ -860,7 +860,7 @@ body.dark-nav .tw-chapter-label {
   top: 52%;
   transform: translate3d(-50%, -50%, 0);
   width: var(--camw);
-  aspect-ratio: 0.79;
+  aspect-ratio: 297 / 210;
   z-index: 2;
 }
 
@@ -868,119 +868,107 @@ body.dark-nav .tw-chapter-label {
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: calc(var(--camw) * 0.06);
-  background: linear-gradient(
-    155deg,
-    #113f33 0%,
-    #0a2820 52%,
-    #061a15 100%
-  );
-  padding: calc(var(--camw) * 0.062);
+  padding: 3.2%;
+  background: linear-gradient(115deg, var(--bg-surface), var(--bg) 70%);
   box-shadow:
-    /* Stepped gilt parchment book-edge depth */
-    3px 4px 0 -1px #d7c7a4,
-    5px 7px 0 -2px #0b261f,
-    0 calc(var(--camw) * 0.16) calc(var(--camw) * 0.28) rgba(11, 19, 36, 0.42),
-    0 calc(var(--camw) * 0.03) calc(var(--camw) * 0.07) rgba(11, 19, 36, 0.25),
-    inset 0 1px 1px rgba(255, 255, 255, 0.22),
-    inset 0 -2px 8px rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(227, 171, 31, 0.42);
-  overflow: hidden;
+    0 1px 0 #d7c7a4, 1px 2px 0 #d7c7a4,
+    0 calc(var(--camw) * 0.055) calc(var(--camw) * 0.09) rgba(11, 19, 36, 0.28);
   transform-origin: 50% 48%;
   will-change: transform;
 }
 
-.sb-folio-sheen {
+.sb-diploma-folio::after {
+  content: "";
   position: absolute;
-  inset: -20%;
-  background: linear-gradient(
-    125deg,
-    rgba(255, 255, 255, 0) 35%,
-    rgba(245, 216, 135, 0.11) 48%,
-    rgba(255, 255, 255, 0.04) 54%,
-    rgba(255, 255, 255, 0) 68%
-  );
+  inset: 0;
   pointer-events: none;
+  background: linear-gradient(118deg, transparent 40%, rgba(245, 216, 135, 0.19) 50%, transparent 60%);
+  background-size: 200% 100%;
+  background-position: var(--sheen-x, 50%) center;
 }
 
 .sb-folio-frame {
-  position: relative;
-  z-index: 1;
-  width: 100%;
+  --corner: radial-gradient(circle, var(--gold) 1.5px, transparent 2px);
   height: 100%;
-  border-radius: calc(var(--camw) * 0.036);
-  border: 1px solid rgba(227, 171, 31, 0.44);
-  background: radial-gradient(
-    circle at 50% 46%,
-    rgba(19, 68, 55, 0.48) 0%,
-    rgba(9, 34, 28, 0.92) 72%
-  );
+  border: 3px double var(--emerald);
+  outline: 1px solid var(--gold);
+  outline-offset: 2px;
+  background:
+    var(--corner) top left, var(--corner) top right,
+    var(--corner) bottom left, var(--corner) bottom right;
+  background-size: 12px 12px;
+  background-repeat: no-repeat;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  padding: calc(var(--camw) * 0.078) calc(var(--camw) * 0.06);
+  justify-content: space-evenly;
+  padding: 1% 4%;
+  color: var(--emerald-hover);
   text-align: center;
 }
 
-.sb-folio-header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-.sb-folio-top {
-  font-size: max(7.5px, calc(var(--camw) * 0.033));
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: rgba(245, 216, 135, 0.9);
-}
-
-.sb-folio-rule {
+.sb-folio-header strong,
+.sb-folio-header span {
   display: block;
-  width: calc(var(--camw) * 0.26);
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(227, 171, 31, 0.65),
-    transparent
-  );
+  text-wrap: balance;
+}
+
+.sb-folio-header strong {
+  font-family: var(--font-display), sans-serif;
+  font-size: max(16px, calc(var(--camw) * 0.051));
+  line-height: 1.1;
+  letter-spacing: 0.025em;
+}
+
+.sb-folio-header span {
+  margin-top: 0.45em;
+  font-size: max(13px, calc(var(--camw) * 0.032));
+  line-height: 1.22;
+  color: var(--ink-soft);
+}
+
+.sb-folio-name {
+  width: 66%;
+  border-bottom: 1px solid var(--emerald);
+}
+
+.sb-folio-body {
+  width: 72%;
+  height: calc(var(--camw) * 0.023);
+  border-top: 1px solid var(--line-strong);
+}
+
+.sb-folio-body::after {
+  content: "";
+  display: block;
+  width: 76%;
+  height: 100%;
+  margin: auto;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.sb-folio-signatures {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  width: 86%;
+}
+
+.sb-folio-signatures::before,
+.sb-folio-signatures::after {
+  content: "";
+  width: 31%;
+  margin-bottom: 3%;
+  border-bottom: 1px solid var(--muted);
 }
 
 .sb-folio-seal {
-  width: 66%;
+  width: 17%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background-size: 112%;
-  background-position: center;
-  background-repeat: no-repeat;
-  box-shadow:
-    0 10px 22px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(227, 171, 31, 0.42);
+  object-fit: cover;
+  border: 1px solid var(--gold);
 }
-
-.sb-folio-bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.sb-folio-bottom strong {
-  font-family: var(--font-display), sans-serif;
-  font-size: max(9px, calc(var(--camw) * 0.044));
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: #f6d887;
-}
-
-.sb-folio-bottom span {
-  font-size: max(7.5px, calc(var(--camw) * 0.03));
-  letter-spacing: 0.14em;
-  color: rgba(246, 216, 135, 0.72);
-}
-
 .tw-sky-words {
   position: absolute;
   font-size: var(--sfs);
@@ -3607,18 +3595,6 @@ body.dark-nav .tw-nav .tw-nav-cta:focus-visible {
     -webkit-line-clamp: 2;
     line-clamp: 2;
     text-wrap: balance;
-  }
-
-  .sb-folio-top {
-    font-size: max(11px, calc(var(--camw) * 0.033));
-  }
-
-  .sb-folio-bottom strong {
-    font-size: max(11px, calc(var(--camw) * 0.044));
-  }
-
-  .sb-folio-bottom span {
-    font-size: max(11px, calc(var(--camw) * 0.03));
   }
 
   .tw-label-sm {
