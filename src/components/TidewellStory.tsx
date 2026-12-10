@@ -83,10 +83,12 @@ function ManifestoWord({ text, grey }: { text: string; grey?: boolean }) {
       className={`tw-m-item tw-m-word${grey ? ' tw-m-grey' : ''}`}
       data-m-reveal="word"
     >
+      <span className="sb-visually-hidden">{text}</span>
       {Array.from(text).map((ch, idx) => (
         <span
           key={idx}
           className="tw-m-char"
+          aria-hidden="true"
           style={{ transitionDelay: `${idx * 28}ms` }}
         >
           {ch}
@@ -1150,6 +1152,9 @@ export default function TidewellStory() {
 
   return (
     <div ref={rootRef} className="tw-root" data-mob="false" suppressHydrationWarning>
+      <a href="#top" className="sb-skip-link">
+        Pular para o conteúdo
+      </a>
       {/* 1. Strict 3-Zone Top Navigation */}
       <nav className="tw-nav" aria-label="Navegação principal">
         <a
@@ -1223,7 +1228,7 @@ export default function TidewellStory() {
       </aside>
 
       {/* 2. Scroll-Story Section (700vh conversion-tuned) */}
-      <main id="top">
+      <main id="top" tabIndex={-1}>
         <section id="story" ref={storyRef} aria-label="História visual Supletivo Brasil">
           {/* Act 1: Hero (scrolls 1:1 away) */}
           <header ref={heroRef} className="tw-hero">
