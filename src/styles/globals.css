@@ -974,9 +974,9 @@ body.dark-nav .tw-chapter-label {
   pointer-events: none;
 }
 
-/* Issuing emblem, centred on the top rule: a gold rosette around a green disc with the Southern
-   Cross. Its centre sits low enough that the tips of the rays stay on the sheet, and it paints
-   above the inner rule so the rule does not cut through the disc. */
+/* Issuing emblem, centred on the inner top rule: a gold rosette around a green disc with the
+   Southern Cross. Its centre sits low enough that the tips of the rays stay on the sheet, and it
+   paints above the inner rule so the rule does not cut through the disc. */
 .sb-folio-emblem {
   position: absolute;
   z-index: 1;
@@ -1165,8 +1165,8 @@ body.dark-nav .tw-chapter-label {
   border: 1px solid var(--foil-lit);
 }
 
-/* Frames up to 282px wide: less height is left, so the flourish sits closer to the title and the
-   paragraph rules shrink to two. */
+/* Frames whose inside width (frame minus border and side padding) is up to 282px: less height is
+   left, so the flourish sits closer to the title and the paragraph rules shrink to two. */
 @container (max-width: 282px) {
   .sb-folio-flourish {
     margin-top: 0.35em;
@@ -1180,7 +1180,7 @@ body.dark-nav .tw-chapter-label {
   }
 }
 
-/* Frames up to 230px wide: the paragraph rules go, the spacing tightens and the rosette shrinks, so
+/* Inside width up to 230px: the paragraph rules go, the spacing tightens and the rosette shrinks, so
    the text lines stay apart and the ribbon tails stay clear of the inner rule. The name line gets
    wider so the placeholder fits. */
 @container (max-width: 230px) {
@@ -1205,9 +1205,9 @@ body.dark-nav .tw-chapter-label {
   }
 }
 
-/* Frames up to 190px wide (a phone held sideways): height is the scarce resource. The ornament
-   rule goes, the text drops to 11-12px with tight leading, and the ribbon tails stop at the
-   bottom of the rosette so they cannot reach the inner rule. */
+/* Inside width up to 190px (as on a phone held sideways): height is the scarce resource. The
+   ornament rule goes, the text drops to 11-12px with tight leading, and the ribbon tails are
+   shortened to stay clear of the inner rule. */
 @container (max-width: 190px) {
   .sb-folio-flourish {
     display: none;
