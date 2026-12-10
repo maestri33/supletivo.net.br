@@ -870,7 +870,8 @@ body.dark-nav .tw-chapter-label {
   --paper-warm: #f2e6c6;
   --foil: #a97a0c;
   --foil-lit: #f0cf74;
-  --stroke: color-mix(in srgb, var(--ink-soft) 62%, transparent);
+  /* Plain colour first: a custom property holding color-mix() is accepted by any parser and only fails where it is used, so the newer syntax sits behind @supports. */
+  --stroke: rgba(38, 49, 71, 0.62);
   --band: max(5px, calc(var(--camw) * 0.014));
   position: relative;
   width: 100%;
@@ -888,6 +889,12 @@ body.dark-nav .tw-chapter-label {
   will-change: transform;
 }
 
+@supports (color: color-mix(in srgb, red, blue)) {
+  .sb-diploma-folio {
+    --stroke: color-mix(in srgb, var(--ink-soft) 62%, transparent);
+  }
+}
+
 .sb-diploma-folio::after {
   content: "";
   position: absolute;
@@ -898,7 +905,7 @@ body.dark-nav .tw-chapter-label {
   background-position: var(--sheen-x, 50%) center;
 }
 
-/* Phones show the sheet small, so the same sheen covers a larger share of it. */
+/* Portrait layouts (data-mob) dim the sheen: without a fine pointer it never leaves the centre of the sheet. */
 .tw-root[data-mob="true"] .sb-diploma-folio::after {
   opacity: 0.6;
 }
@@ -961,9 +968,11 @@ body.dark-nav .tw-chapter-label {
 /* Keystone on the top rule. It sits on the frame edge so it takes no height from the text. */
 .sb-folio-crest {
   position: absolute;
-  top: 0;
+  --crest: max(14px, calc(var(--camw) * 0.045));
+  /* The rotated square reaches 0.7071 of its width above its centre. Where that is more than the sheet margin plus the frame border, push the centre down so the tip stays on the sheet. */
+  top: max(0px, calc(var(--crest) * 0.709 - var(--camw) * 0.032 - 1px));
   left: 50%;
-  width: max(14px, calc(var(--camw) * 0.045));
+  width: var(--crest);
   aspect-ratio: 1;
   transform: translate(-50%, -50%) rotate(45deg);
   background: var(--paper-lit);
@@ -979,7 +988,7 @@ body.dark-nav .tw-chapter-label {
   background: var(--foil);
 }
 
-/* Concentric guilloche rings, faded toward the edge, behind the text. */
+/* Concentric rings, faded toward the edge, behind the text. */
 .sb-folio-watermark {
   position: absolute;
   left: 50%;
@@ -1056,7 +1065,7 @@ body.dark-nav .tw-chapter-label {
   border-bottom: 1px solid var(--emerald);
 }
 
-/* Three rules of different lengths read as a paragraph of text. */
+/* Three rules, the last one shorter, read as a paragraph of text. */
 .sb-folio-body {
   width: 76%;
   height: max(10px, calc(var(--camw) * 0.034));
@@ -1155,6 +1164,25 @@ body.dark-nav .tw-chapter-label {
   }
 }
 
+/* Narrow phones (320px wide): the stacked subtitle leaves no slack, so the paragraph rules go, the spacing tightens and the rosette shrinks. That keeps the gaps between the text lines and the ribbon tails off the inner rule. */
+@container (max-width: 230px) {
+  .sb-folio-body {
+    display: none;
+  }
+
+  .sb-folio-flourish {
+    margin-top: 0.2em;
+  }
+
+  .sb-folio-sub {
+    margin-top: 0.25em;
+  }
+
+  .sb-folio-rosette {
+    width: 16%;
+  }
+}
+
 /* Tiny frame (short landscape phones): shrink the subtitle so the unbreakable
    "Educação de Jovens e Adultos" line stays inside the border. */
 @container (max-width: 190px) {
@@ -1166,6 +1194,30 @@ body.dark-nav .tw-chapter-label {
   .sb-folio-flourish,
   .sb-folio-body {
     display: none;
+  }
+
+  /* Height is the scarce resource here: the edge gaps of space-evenly go to the gaps between lines, the title takes the 13px floor with tight leading, and the ribbon tails stop at the bottom of the rosette so they cannot reach the inner rule. */
+  .sb-folio-frame {
+    justify-content: space-between;
+  }
+
+  .sb-folio-header strong {
+    font-size: 13px;
+    line-height: 1.05;
+  }
+
+  .sb-folio-sub {
+    margin-top: 0.15em;
+    line-height: 1.1;
+  }
+
+  .sb-folio-rosette {
+    width: 15%;
+  }
+
+  .sb-folio-rosette::before,
+  .sb-folio-rosette::after {
+    height: 40%;
   }
 }
 
