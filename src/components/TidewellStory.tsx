@@ -1472,18 +1472,37 @@ export default function TidewellStory() {
                   aria-label="Ilustração de um certificado de conclusão do Ensino Médio"
                 >
                   <div className="sb-folio-frame" aria-hidden="true">
-                    <span className="sb-folio-crest" />
+                    <svg className="sb-folio-emblem" viewBox="0 0 64 64" focusable="false">
+                      <defs>
+                        <radialGradient id="sb-emblem-gold" cx="34%" cy="28%" r="80%">
+                          <stop offset="0" style={{ stopColor: 'var(--foil-lit)' }} />
+                          <stop offset="0.58" style={{ stopColor: 'var(--gold)' }} />
+                          <stop offset="1" style={{ stopColor: 'var(--foil)' }} />
+                        </radialGradient>
+                        <linearGradient id="sb-emblem-green" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" style={{ stopColor: 'var(--emerald)' }} />
+                          <stop offset="1" style={{ stopColor: 'var(--emerald-hover)' }} />
+                        </linearGradient>
+                      </defs>
+                      <circle cx="32" cy="32" r="27" className="sb-emblem-ground" />
+                      <path
+                        className="sb-emblem-rays"
+                        d="M32 1L36.2 5.7L41.6 2.5L44.1 8.3L50.2 6.9L50.8 13.2L57.1 13.8L55.7 19.9L61.5 22.4L58.3 27.8L63 32L58.3 36.2L61.5 41.6L55.7 44.1L57.1 50.2L50.8 50.8L50.2 57.1L44.1 55.7L41.6 61.5L36.2 58.3L32 63L27.8 58.3L22.4 61.5L19.9 55.7L13.8 57.1L13.2 50.8L6.9 50.2L8.3 44.1L2.5 41.6L5.7 36.2L1 32L5.7 27.8L2.5 22.4L8.3 19.9L6.9 13.8L13.2 13.2L13.8 6.9L19.9 8.3L22.4 2.5L27.8 5.7Z"
+                      />
+                      <circle cx="32" cy="32" r="22.5" className="sb-emblem-disc" />
+                      <circle cx="32" cy="32" r="22.5" className="sb-emblem-rim" />
+                      <path
+                        className="sb-emblem-stars"
+                        d="M32 13.7L32.8 16.1L35.3 16.1L33.3 17.6L34.1 20L32 18.5L29.9 20L30.7 17.6L28.7 16.1L31.2 16.1ZM32 42.9L33 45.9L36.1 45.9L33.6 47.7L34.5 50.7L32 48.8L29.5 50.7L30.4 47.7L27.9 45.9L31 45.9ZM20.2 28.1L21 30.7L23.7 30.7L21.5 32.2L22.4 34.8L20.2 33.2L18 34.8L18.9 32.2L16.7 30.7L19.4 30.7ZM43.8 24.2L44.6 26.5L47 26.5L45 28L45.8 30.4L43.8 28.9L41.8 30.4L42.6 28L40.6 26.5L43 26.5ZM37.2 37.1L37.7 38.7L39.4 38.7L38 39.7L38.6 41.3L37.2 40.3L35.8 41.3L36.4 39.7L35 38.7L36.7 38.7Z"
+                      />
+                    </svg>
                     <span className="sb-folio-watermark" />
                     <div className="sb-folio-header">
                       <strong>CERTIFICADO DE CONCLUSÃO</strong>
                       <span className="sb-folio-flourish" />
-                      <span className="sb-folio-sub">
-                        <span className="sb-folio-sub-a">Ensino Médio</span>
-                        <span className="sb-folio-sub-dot"> · </span>
-                        <span className="sb-folio-sub-b">Educação de Jovens e Adultos</span>
-                      </span>
+                      <span className="sb-folio-sub">do Ensino Médio</span>
                     </div>
-                    <div className="sb-folio-name" />
+                    <div className="sb-folio-name">SEU NOME AQUI</div>
                     <div className="sb-folio-body" />
                     <div className="sb-folio-signatures">
                       <span className="sb-folio-rosette">

@@ -864,15 +864,22 @@ body.dark-nav .tw-chapter-label {
   z-index: 2;
 }
 
-/* The illustrated diploma. The paper tones and foil gold are local to the object: the page keeps its own tokens. */
+/* The illustrated diploma. The paper tones and foil gold are local to the object: the page keeps
+   its own tokens. */
 .sb-diploma-folio {
   --paper-lit: #fdf9ec;
   --paper-warm: #f2e6c6;
   --foil: #a97a0c;
   --foil-lit: #f0cf74;
-  /* Plain colour first: a custom property holding color-mix() is accepted by any parser and only fails where it is used, so the newer syntax sits behind @supports. */
+  /* Plain colour first: a custom property holding color-mix() is accepted by any parser and only
+     fails where it is used, so the color-mix() value sits behind @supports. The rgb triple is
+     --ink-soft (#263147) at the same 62%: change both together. */
   --stroke: rgba(38, 49, 71, 0.62);
   --band: max(5px, calc(var(--camw) * 0.014));
+  --emblem: max(22px, calc(var(--camw) * 0.1));
+  /* How far the bottom of the emblem hangs below the top rule of the frame. The frame's top padding
+     keeps the title below it. */
+  --emblem-drop: calc(var(--emblem) - var(--camw) * 0.032);
   position: relative;
   width: 100%;
   height: 100%;
@@ -905,7 +912,8 @@ body.dark-nav .tw-chapter-label {
   background-position: var(--sheen-x, 50%) center;
 }
 
-/* Portrait layouts (data-mob) dim the sheen: without a fine pointer it never leaves the centre of the sheet. */
+/* Portrait layouts (data-mob) dim the sheen: they are mostly touch screens, where nothing moves it
+   off the centre of the sheet. */
 .tw-root[data-mob="true"] .sb-diploma-folio::after {
   opacity: 0.6;
 }
@@ -922,12 +930,13 @@ body.dark-nav .tw-chapter-label {
   flex-direction: column;
   align-items: center;
   justify-content: space-evenly;
-  padding: calc(var(--band) + 3%) calc(var(--band) + 2%) calc(var(--band) + 1.5%);
+  padding: max(calc(var(--band) + 3%), calc(var(--emblem-drop) + 2px)) calc(var(--band) + 2%) calc(var(--band) + 1.5%);
   color: var(--emerald-hover);
   text-align: center;
 }
 
-/* Diamond lattice band between the two rules. The mask cuts out the middle so only the ring is painted. */
+/* Diamond lattice band between the two rules. The mask cuts out the middle so only the ring is
+   painted. */
 .sb-folio-frame::before {
   content: "";
   position: absolute;
@@ -965,27 +974,43 @@ body.dark-nav .tw-chapter-label {
   pointer-events: none;
 }
 
-/* Keystone on the top rule. It sits on the frame edge so it takes no height from the text. */
-.sb-folio-crest {
+/* Issuing emblem, centred on the top rule: a gold rosette around a green disc with the Southern
+   Cross. Its centre sits low enough that the tips of the rays stay on the sheet, and it paints
+   above the inner rule so the rule does not cut through the disc. */
+.sb-folio-emblem {
   position: absolute;
-  --crest: max(14px, calc(var(--camw) * 0.045));
-  /* The rotated square reaches 0.7071 of its width above its centre. Where that is more than the sheet margin plus the frame border, push the centre down so the tip stays on the sheet. */
-  top: max(0px, calc(var(--crest) * 0.709 - var(--camw) * 0.032 - 1px));
+  z-index: 1;
+  top: calc(var(--emblem) / 2 - var(--camw) * 0.032);
   left: 50%;
-  width: var(--crest);
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%) rotate(45deg);
-  background: var(--paper-lit);
-  border: 1px solid var(--emerald);
-  outline: 1px solid var(--foil);
-  outline-offset: 2px;
+  width: var(--emblem);
+  height: var(--emblem);
+  transform: translate(-50%, -50%);
+  overflow: visible;
 }
 
-.sb-folio-crest::after {
-  content: "";
-  position: absolute;
-  inset: 26%;
-  background: var(--foil);
+.sb-emblem-ground {
+  fill: var(--paper-lit);
+}
+
+.sb-emblem-rays {
+  fill: url(#sb-emblem-gold);
+  stroke: var(--foil);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+.sb-emblem-disc {
+  fill: url(#sb-emblem-green);
+}
+
+.sb-emblem-rim {
+  fill: none;
+  stroke: var(--foil-lit);
+  stroke-width: 1.2;
+}
+
+.sb-emblem-stars {
+  fill: var(--foil-lit);
 }
 
 /* Concentric rings, faded toward the edge, behind the text. */
@@ -1018,7 +1043,9 @@ body.dark-nav .tw-chapter-label {
 
 .sb-folio-header strong {
   font-family: var(--font-display), sans-serif;
-  font-size: max(16px, calc(var(--camw) * 0.046));
+  /* The title is about 16.5 times its font size wide, so 6cqw keeps it on one line. Frames too
+     narrow for that at 13px let it wrap onto two lines. */
+  font-size: clamp(13px, 6cqw, max(16px, calc(var(--camw) * 0.046)));
   line-height: 1.15;
   letter-spacing: 0.06em;
 }
@@ -1053,16 +1080,17 @@ body.dark-nav .tw-chapter-label {
   color: var(--ink-soft);
 }
 
-/* Never split the modality name: "Ensino Médio" and "Educação de Jovens e Adultos" are unbreakable halves. */
-.sb-folio-sub-a,
-.sb-folio-sub-b {
-  display: inline-block;
-  white-space: nowrap;
-}
-
+/* Holder name placeholder on the name line, in spaced bold capitals like a printed name. */
 .sb-folio-name {
   width: 58%;
+  padding-bottom: 0.15em;
   border-bottom: 1px solid var(--emerald);
+  font-family: var(--font-display), sans-serif;
+  font-size: max(12px, calc(var(--camw) * 0.036));
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 /* Three rules, the last one shorter, read as a paragraph of text. */
@@ -1137,21 +1165,9 @@ body.dark-nav .tw-chapter-label {
   border: 1px solid var(--foil-lit);
 }
 
-/* Below this width the one-line subtitle does not fit; a dot left at a line end would look like a stray mark, so stack the halves. */
+/* Frames up to 282px wide: less height is left, so the flourish sits closer to the title and the
+   paragraph rules shrink to two. */
 @container (max-width: 282px) {
-  .sb-folio-sub-dot {
-    display: none;
-  }
-
-  .sb-folio-sub-a {
-    display: block;
-  }
-
-  /* The stacked subtitle takes a line more, so the title and the paragraph rules take less height. */
-  .sb-folio-header strong {
-    font-size: 14px;
-  }
-
   .sb-folio-flourish {
     margin-top: 0.35em;
   }
@@ -1164,7 +1180,9 @@ body.dark-nav .tw-chapter-label {
   }
 }
 
-/* Narrow phones (320px wide): the stacked subtitle leaves no slack, so the paragraph rules go, the spacing tightens and the rosette shrinks. That keeps the gaps between the text lines and the ribbon tails off the inner rule. */
+/* Frames up to 230px wide: the paragraph rules go, the spacing tightens and the rosette shrinks, so
+   the text lines stay apart and the ribbon tails stay clear of the inner rule. The name line gets
+   wider so the placeholder fits. */
 @container (max-width: 230px) {
   .sb-folio-body {
     display: none;
@@ -1178,41 +1196,42 @@ body.dark-nav .tw-chapter-label {
     margin-top: 0.25em;
   }
 
+  .sb-folio-name {
+    width: 76%;
+  }
+
   .sb-folio-rosette {
     width: 16%;
   }
 }
 
-/* Tiny frame (short landscape phones): shrink the subtitle so the unbreakable
-   "Educação de Jovens e Adultos" line stays inside the border. */
+/* Frames up to 190px wide (a phone held sideways): height is the scarce resource. The ornament
+   rule goes, the text drops to 11-12px with tight leading, and the ribbon tails stop at the
+   bottom of the rosette so they cannot reach the inner rule. */
 @container (max-width: 190px) {
-  .sb-folio-sub {
-    font-size: min(13px, 6.8cqw);
-  }
-
-  /* No room for the ornament rule or the paragraph rules: the title, name line and seal carry the sheet. */
-  .sb-folio-flourish,
-  .sb-folio-body {
+  .sb-folio-flourish {
     display: none;
   }
 
-  /* Height is the scarce resource here: the edge gaps of space-evenly go to the gaps between lines, the title takes the 13px floor with tight leading, and the ribbon tails stop at the bottom of the rosette so they cannot reach the inner rule. */
-  .sb-folio-frame {
-    justify-content: space-between;
-  }
-
   .sb-folio-header strong {
-    font-size: 13px;
-    line-height: 1.05;
+    font-size: 12px;
+    line-height: 1;
   }
 
   .sb-folio-sub {
-    margin-top: 0.15em;
-    line-height: 1.1;
+    margin-top: 0.1em;
+    font-size: 12px;
+    line-height: 1.05;
+  }
+
+  .sb-folio-name {
+    width: 90%;
+    padding-bottom: 0.1em;
+    font-size: 11px;
   }
 
   .sb-folio-rosette {
-    width: 15%;
+    width: 13%;
   }
 
   .sb-folio-rosette::before,
