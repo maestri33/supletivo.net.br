@@ -9,6 +9,7 @@ import {
   STORY_CARDS,
   SUPLETIVO_ASSETS,
 } from '../lib/supletivo-data';
+import { cardOfferLabel, usePricing } from '../lib/pricing';
 import {
   areCardsSettled,
   clamp,
@@ -156,12 +157,10 @@ function ManifestoPhotoChip({
 export default function TidewellStory() {
   const [explorerOpen, setExplorerOpen] = useState(false);
   const [activeCardIndex, setActiveCardIndex] = useState<number>(0);
-  const [selectedStage, setSelectedStage] = useState<'medio' | 'fundamental'>(
-    'medio'
-  );
   const [selectedPayment, setSelectedPayment] = useState<'parcelado' | 'pix'>(
     'parcelado'
   );
+  const { offer } = usePricing();
 
   const modalOpenRef = useRef(false);
   useEffect(() => {
@@ -261,11 +260,7 @@ export default function TidewellStory() {
     setExplorerOpen(true);
   };
 
-  const handleStartFromCard = (
-    stage: 'medio' | 'fundamental',
-    _title: string
-  ) => {
-    setSelectedStage(stage);
+  const handleStartFromCard = () => {
     setExplorerOpen(false);
     setTimeout(() => jumpToTarget('matricula'), 60);
   };
@@ -1225,13 +1220,9 @@ export default function TidewellStory() {
               VOCÊ PAROU.
             </p>
 
-            <div
-              ref={headlineRef}
-              className="tw-hero-headline"
-              role="heading"
-              aria-level={1}
-              aria-label={`Você parou. ${HEADLINE_TEXT}`}
-            >
+            <h1 className="sb-visually-hidden">{`Você parou. ${HEADLINE_TEXT}`}</h1>
+
+            <div ref={headlineRef} className="tw-hero-headline" aria-hidden="true">
               <div ref={wordRowRef} className="tw-word-row" aria-hidden="true">
                 {Array.from(HEADLINE_TEXT).map((ch, idx) => (
                   <span
@@ -1295,7 +1286,7 @@ export default function TidewellStory() {
                 <span className="sb-cred-sep" aria-hidden="true">·</span>
                 <span>
                   <ShieldCheck size={13} aria-hidden="true" />
-                  12x R$ 99 ou R$ 999 Pix
+                  {offer ? `${cardOfferLabel(offer)} ou ${offer.pix.price} Pix` : 'Cartão ou Pix'}
                 </span>
               </div>
               <button
@@ -1648,7 +1639,7 @@ export default function TidewellStory() {
                     } as React.CSSProperties
                   }
                 >
-                  12x de R$ 99
+                  {offer ? cardOfferLabel(offer) : 'parcelado no cartão'}
                 </span>
                 <span
                   className="tw-m-pop tw-label-sm"
@@ -1741,8 +1732,6 @@ export default function TidewellStory() {
 
         {/* Conversion Closing Flow (Eligibility -> 3 Steps & Proof -> Pricing -> FAQ -> Enrollment -> Legal Footer) */}
         <SupletivoConversionSections
-          selectedStage={selectedStage}
-          onChangeStage={setSelectedStage}
           selectedPayment={selectedPayment}
           onChangePayment={setSelectedPayment}
           onOpenExplorer={openExplorerCard}
