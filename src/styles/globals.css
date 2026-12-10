@@ -2513,8 +2513,11 @@ body.dark-nav .tw-chapter-label {
   color: #b42318;
 }
 
-/* Way out of an "already registered" refusal: next to the error, same size, clearly a link. */
+/* Way out of an "already registered" refusal: shown under the error, underlined so it reads as a link and not as
+   part of the error text. The flex box centres the text inside the 44px touch box that phones give it. */
 .ed-error-link {
+  display: inline-flex;
+  align-items: center;
   align-self: flex-start;
   font-size: 13px;
   font-weight: 600;
@@ -3426,6 +3429,18 @@ body.dark-nav .tw-chapter-label {
   overflow-wrap: anywhere;
 }
 
+/* Wait notice under the field. An empty region takes no height, so the card does not jump when it fills. */
+.ed-modal-status {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.ed-modal-status:not(:empty) {
+  margin-top: 12px;
+}
+
 .ed-modal-next {
   flex: 1;
 }
@@ -3435,7 +3450,8 @@ body.dark-nav .tw-chapter-label {
 }
 
 .ed-btn-emerald[aria-disabled="true"],
-.ed-btn-outline[aria-disabled="true"] {
+.ed-btn-outline[aria-disabled="true"],
+.ed-modal-close[aria-disabled="true"] {
   opacity: 0.6;
   cursor: progress;
 }
@@ -3465,6 +3481,12 @@ body.dark-nav .tw-chapter-label {
   .ed-modal-actions {
     flex-direction: column-reverse;
     align-items: stretch;
+  }
+
+  /* The confirmation keeps the DOM order, "Pagar agora" first, as on desktop. The question cards stay reversed so
+     "Continuar" sits above "Voltar". */
+  .ed-protocol-sheet .ed-modal-actions {
+    flex-direction: column;
   }
 
   /* `:only-child` is listed because the desktop `flex: 1` rule for it has higher specificity
@@ -3553,6 +3575,7 @@ body.dark-nav .tw-nav .tw-nav-cta:focus-visible {
   .ed-btn-ghost-dark,
   .ed-inline-link,
   .ed-link-action,
+  .ed-error-link,
   .sb-filter-btn {
     min-height: 44px;
   }

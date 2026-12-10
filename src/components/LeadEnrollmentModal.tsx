@@ -46,7 +46,7 @@ interface LeadEnrollmentModalProps {
 
 /**
  * Step-by-step pre-enrollment: one card per field (see ENROLLMENT_STEPS), then the confirmation.
- * The name card exists only after the automatic CPF lookup failed twice. Requests go through
+ * The name card exists only after the registration did not get an answer. Requests go through
  * `registerEnrollment` and `submitLead`, the only places that know the API destinations.
  */
 export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnrollmentModalProps) {
@@ -56,7 +56,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
-  // True once the lookup did not answer: the name card is part of the flow and the lead write finishes it.
+  // True once the registration did not get an answer: the name card is part of the flow and the lead write finishes it.
   const [nameStepOpen, setNameStepOpen] = useState(false);
   // Set when the phone already has an account, to offer the way to the portal login under the error.
   const [portalLoginUrl, setPortalLoginUrl] = useState<string | null>(null);
@@ -187,7 +187,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
     } else {
       setSubmitError(message);
     }
-    // Same card as before (no step change to refocus it): put the cursor back on the field.
+    // When the card stays the same, no step change refocuses the field: put the cursor back on it.
     window.requestAnimationFrame(() => inputRef.current?.focus());
   };
 
@@ -207,7 +207,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
     setIsSubmitting(true);
 
     if (nameStepOpen) {
-      // The lookup did not answer earlier, so the typed name goes with the lead.
+      // The registration did not get an answer, so the typed name goes with the lead.
       const lead = await submitLead(sent);
       setIsSubmitting(false);
       if (!lead.ok) {
@@ -320,10 +320,9 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
             </h3>
             {confirmation.kind === 'registered' ? (
               <p className="ed-proto-desc">
-                O link de pagamento da sua matrícula chega pelo WhatsApp{' '}
-                <strong className="ed-nowrap">{confirmation.whatsapp}</strong> e pelo e-mail{' '}
-                <strong className="ed-wrap-anywhere">{confirmation.email}</strong>. É só abrir o link para
-                concluir.
+                Vamos enviar o link de pagamento da sua matrícula para o WhatsApp{' '}
+                <strong className="ed-nowrap">{confirmation.whatsapp}</strong> e para o e-mail{' '}
+                <strong className="ed-wrap-anywhere">{confirmation.email}</strong>.
               </p>
             ) : (
               <p className="ed-proto-desc">
@@ -352,7 +351,10 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
                   rel="noopener noreferrer"
                   data-testid="enrollment-checkout"
                 >
-                  <span>Pagar agora</span>
+                  <span>
+                    Pagar agora
+                    <span className="sb-visually-hidden"> (abre em outra aba)</span>
+                  </span>
                 </a>
               )}
               <button
@@ -434,6 +436,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
                     data-testid="enrollment-portal-login"
                   >
                     Entrar no portal do aluno
+                    <span className="sb-visually-hidden"> (abre em outra aba)</span>
                   </a>
                 )}
               </div>
@@ -444,6 +447,15 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
                 </span>
               )}
             </div>
+
+            {/* Always rendered so assistive technology registers the region before its text changes. */}
+            <p role="status" className="ed-modal-status">
+              {isRetrying
+                ? 'Tentando de novo…'
+                : isSubmitting
+                  ? 'Enviando seus dados. Pode levar até um minuto.'
+                  : ''}
+            </p>
 
             <div className="ed-modal-actions">
               {stepIndex > 0 && (

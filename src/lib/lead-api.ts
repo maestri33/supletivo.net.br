@@ -19,22 +19,27 @@ const ATTRIBUTION_PARAMS = [
 
 const ATTRIBUTION_MAX_LENGTH = 255;
 const REQUEST_TIMEOUT_MS = 15000;
-// The API looks the CPF up with its own retries (a few seconds each), so one register attempt can legitimately
-// take longer than a plain write.
+// The API retries the CPF lookup by itself, so a register call can run longer than a plain write, and this limit
+// can be shorter than the API's own worst case.
 const REGISTER_TIMEOUT_MS = 25000;
+// The second attempt only follows a refused CPF lookup, which the API has just retried itself, so it gets a
+// shorter wait: a visitor who is stuck behind a blocked dialog should reach the name card soon.
+const REGISTER_RETRY_TIMEOUT_MS = 12000;
+// The one answer that proves nothing was stored: the API sends it before it writes the account.
+const LOOKUP_REFUSED_CODE = 'CPFHUB_UNAVAILABLE';
 
 /** The student portal, where someone who already has an account signs in. */
 export const PORTAL_URL = 'https://app.supletivo.net.br';
 
 export type LeadSubmission = EnrollmentFormInput;
 
-/** Result of the fallback write (POST /v1/leads), used only after the automatic CPF lookup did not answer. */
+/** Result of the fallback write (POST /v1/leads), used only after the registration did not get an answer. */
 export type LeadSubmitResult =
   | { ok: true; pricingSnapshot: PricingTable | null }
   /** `field` tells the modal which card the API message belongs to, when the API pointed at one. */
   | { ok: false; message: string; field?: EnrollmentFieldId };
 
-/** Result of the registration (POST /v1/auth/register), after the automatic retry. */
+/** Result of the registration (POST /v1/auth/register), after the single retry that follows a refused CPF lookup. */
 export type RegisterResult =
   | {
       status: 'registered';
@@ -49,7 +54,11 @@ export type RegisterResult =
       /** Set when the phone already has an account, so the modal can offer the way to the portal login. */
       portalLoginUrl?: string;
     }
-  /** The lookup (or the API) did not answer twice in a row: the modal asks for the name instead. */
+  /**
+   * The CPF lookup was refused again, or the API answered with a server error or not at all: the modal asks for
+   * the name instead. After the last two the account may already exist; the later lead write is safe because the
+   * API finds the existing user.
+   */
   | { status: 'lookup_unavailable' };
 
 const GENERIC_ERROR =
@@ -78,8 +87,9 @@ const FIELD_BY_ERROR_CODE: Readonly<Record<string, EnrollmentFieldId>> = {
 };
 
 /**
- * Maps an API refusal to the card that can fix it. The error code wins when the API sends one; the message is
- * the signal for the plain `Error(...)` refusals of POST /v1/leads, which carry no code.
+ * Maps an API refusal to the card that can fix it. The error code wins when the API sends one; without a known
+ * code the message is the signal. That covers the plain `Error(...)` refusals of POST /v1/leads, which carry no
+ * code, and any register refusal whose code is not in the table.
  */
 function failedField(code: unknown, message: string): EnrollmentFieldId | undefined {
   if (typeof code === 'string' && code in FIELD_BY_ERROR_CODE) return FIELD_BY_ERROR_CODE[code];
@@ -117,15 +127,24 @@ async function postJson(path: string, payload: unknown, timeoutMs: number): Prom
   }
 }
 
+function isLookupRefused(answer: ApiAnswer): boolean {
+  return answer.body.code === LOOKUP_REFUSED_CODE;
+}
+
 function isServerFailure(answer: ApiAnswer): boolean {
-  return answer.status === 0 || answer.status >= 500 || answer.body.code === 'CPFHUB_UNAVAILABLE';
+  return answer.status === 0 || answer.status >= 500 || isLookupRefused(answer);
 }
 
 /**
  * Registers the enrollment on the Supletivo API (POST /v1/auth/register). The API finds the name from the CPF,
- * so the body carries no name. A server failure is retried once with the same body; if it fails again the caller
- * gets `lookup_unavailable` and falls back to `submitLead` with a name. Nothing is stored when the lookup fails,
- * so repeating the request cannot create a second account.
+ * so the body carries no name.
+ *
+ * Only a refused CPF lookup (code CPFHUB_UNAVAILABLE) is repeated, once with the same body: the API sends that
+ * answer before it writes anything, so the repeat cannot hit an account the first request created. A timeout, a
+ * network failure or any other server error is not repeated, because the API may have finished the write after
+ * the browser stopped waiting, and the repeat would then be refused as a phone that is already registered. Those
+ * cases, like a second refused lookup, return `lookup_unavailable`, and the caller falls back to `submitLead`
+ * with a typed name.
  */
 export async function registerEnrollment(
   input: Readonly<Omit<LeadSubmission, 'name'>>,
@@ -139,11 +158,11 @@ export async function registerEnrollment(
   };
 
   let answer = await postJson('/v1/auth/register', payload, REGISTER_TIMEOUT_MS);
-  if (isServerFailure(answer)) {
+  if (isLookupRefused(answer)) {
     options.onRetry?.();
-    answer = await postJson('/v1/auth/register', payload, REGISTER_TIMEOUT_MS);
-    if (isServerFailure(answer)) return { status: 'lookup_unavailable' };
+    answer = await postJson('/v1/auth/register', payload, REGISTER_RETRY_TIMEOUT_MS);
   }
+  if (isServerFailure(answer)) return { status: 'lookup_unavailable' };
 
   if (answer.status >= 200 && answer.status < 300) {
     const url = answer.body.checkout_url;
