@@ -38,6 +38,7 @@ import {
   SparkleIcon,
   SupletivoBrandMark,
 } from './TidewellIcons';
+import { LeadEnrollmentModal } from './LeadEnrollmentModal';
 import {
   StoryCardExplorerModal,
   SupletivoConversionSections,
@@ -156,6 +157,7 @@ function ManifestoPhotoChip({
 
 export default function TidewellStory() {
   const [explorerOpen, setExplorerOpen] = useState(false);
+  const [enrollOpen, setEnrollOpen] = useState(false);
   const [activeCardIndex, setActiveCardIndex] = useState<number>(0);
   const [selectedPayment, setSelectedPayment] = useState<'parcelado' | 'pix'>(
     'parcelado'
@@ -164,12 +166,13 @@ export default function TidewellStory() {
 
   const modalOpenRef = useRef(false);
   useEffect(() => {
-    modalOpenRef.current = explorerOpen;
-    document.body.style.overflow = explorerOpen ? 'hidden' : '';
+    const anyModalOpen = explorerOpen || enrollOpen;
+    modalOpenRef.current = anyModalOpen;
+    document.body.style.overflow = anyModalOpen ? 'hidden' : '';
     return () => {
       document.body.style.overflow = '';
     };
-  }, [explorerOpen]);
+  }, [explorerOpen, enrollOpen]);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLAnchorElement>(null);
@@ -255,14 +258,22 @@ export default function TidewellStory() {
     window.scrollTo({ top: dest, behavior: 'auto' });
   };
 
+  // The explorer unmounts when it hands over to the enrollment modal, so remember what opened the explorer:
+  // that is where focus goes when the enrollment modal closes.
+  const explorerOpenerRef = useRef<HTMLElement | null>(null);
+  const enrollFallbackFocusRef = useRef<HTMLElement | null>(null);
+
   const openExplorerCard = (cardIdx: number) => {
+    const active = document.activeElement;
+    explorerOpenerRef.current = active instanceof HTMLElement ? active : null;
     setActiveCardIndex(cardIdx);
     setExplorerOpen(true);
   };
 
   const handleStartFromCard = () => {
+    enrollFallbackFocusRef.current = explorerOpenerRef.current;
     setExplorerOpen(false);
-    setTimeout(() => jumpToTarget('matricula'), 60);
+    setEnrollOpen(true);
   };
 
   useEffect(() => {
@@ -1179,7 +1190,7 @@ export default function TidewellStory() {
           ref={navCtaRef}
           type="button"
           className="tw-nav-cta"
-          onClick={() => jumpToTarget('matricula')}
+          onClick={() => setEnrollOpen(true)}
         >
           <span>Quero meu diploma</span>
           <ArrowIcon />
@@ -1260,7 +1271,7 @@ export default function TidewellStory() {
                 <button
                   type="button"
                   className="sb-hero-primary-btn"
-                  onClick={() => jumpToTarget('matricula')}
+                  onClick={() => setEnrollOpen(true)}
                 >
                   <span>Quero meu diploma</span>
                   <ArrowIcon />
@@ -1735,6 +1746,7 @@ export default function TidewellStory() {
           selectedPayment={selectedPayment}
           onChangePayment={setSelectedPayment}
           onOpenExplorer={openExplorerCard}
+          onOpenEnrollment={() => setEnrollOpen(true)}
           onJumpSection={jumpToTarget}
         />
       </main>
@@ -1746,6 +1758,13 @@ export default function TidewellStory() {
         onSelectIndex={setActiveCardIndex}
         onClose={() => setExplorerOpen(false)}
         onStartEnrollment={handleStartFromCard}
+      />
+
+      {/* Step-by-step pre-enrollment (one card per field) */}
+      <LeadEnrollmentModal
+        open={enrollOpen}
+        onClose={() => setEnrollOpen(false)}
+        fallbackFocusRef={enrollFallbackFocusRef}
       />
     </div>
   );
