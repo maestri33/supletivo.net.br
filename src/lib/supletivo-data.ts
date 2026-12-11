@@ -726,7 +726,7 @@ const EARLIEST_BIRTH_YEAR = 1900;
 /**
  * ISO date (YYYY-MM-DD) of a complete DD/MM/AAAA value, or null when it is incomplete, not a real calendar
  * date, before 1900 or not before today. "Today" is the UTC day, the same one the API compares against, so a
- * date accepted here is never refused there for being in the future.
+ * date accepted here is not refused there for being in the future, as long as the device clock is right.
  */
 export function parseBirthDate(raw: string, now: Date = new Date()): string | null {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(raw.trim());

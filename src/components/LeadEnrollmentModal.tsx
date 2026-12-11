@@ -48,7 +48,7 @@ interface LeadEnrollmentModalProps {
 
 /**
  * Step-by-step pre-enrollment: one card per field (see ENROLLMENT_STEPS), then the confirmation.
- * The name, birth date and gender cards exist only after the API could not find them from the CPF; the
+ * The name, birth date and gender cards exist only after the API could not look the CPF up; the
  * registration then goes out with those values. Requests go through `registerEnrollment`, the only place
  * that knows the API destination.
  */
@@ -58,7 +58,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // True once the API could not find the person's data from the CPF: the identity cards are part of the flow
+  // True once the API could not look the CPF up: the identity cards are part of the flow
   // and the registration is sent with what they hold.
   const [identityStepsOpen, setIdentityStepsOpen] = useState(false);
   // Set when the phone already has an account, to offer the way to the portal login under the error.
