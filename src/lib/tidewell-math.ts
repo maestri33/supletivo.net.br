@@ -94,8 +94,8 @@ export function computeMetrics(W: number, H: number): ViewportMetrics {
     ? Math.min(W * 0.1, H * 0.072)
     : Math.min(W * 0.048, H * 0.095);
   const camw = mob
-    ? Math.min(W * 0.56, H * 0.3)
-    : Math.min(W * 0.21, H * 0.36);
+    ? Math.min(W * 0.8, H * 0.52)
+    : Math.min(W * 0.34, H * 0.54);
   const cw = mob
     ? Math.min(W * 0.29, H * 0.19)
     : Math.min(W / 1440, H / 780) * 204;
@@ -537,8 +537,10 @@ export function computeSkyState(
   const bobDamp = 1 - clamp(q / 0.25, 0, 1);
   const cameraBobPx = Math.sin(nowSec * 1.6) * 6 * m.n * bobDamp;
 
-  const revealScale = lerp(0.55, 1, eSky);
-  const zoomScale = 1 + q * q * 28;
+  // Keep the sheet legible on phones while the sky window opens.
+  const revealScale = lerp(m.mob ? 0.9 : 0.55, 1, eSky);
+  // Cubic curve keeps the zoom small until the corner headlines have faded.
+  const zoomScale = 1 + q ** 3 * 28;
   const blackoutOpacity = clamp((q - 0.45) / (0.85 - 0.45), 0, 1);
   const skyWordsOpacity = 1 - clamp((q - 0.02) / 0.18, 0, 1);
 

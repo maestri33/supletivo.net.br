@@ -860,125 +860,384 @@ body.dark-nav .tw-chapter-label {
   top: 52%;
   transform: translate3d(-50%, -50%, 0);
   width: var(--camw);
-  aspect-ratio: 0.79;
+  aspect-ratio: 297 / 210;
   z-index: 2;
 }
 
+/* The illustrated diploma. The paper tones and foil gold are local to the object: the page keeps
+   its own tokens. */
 .sb-diploma-folio {
+  --paper-lit: #fdf9ec;
+  --paper-warm: #f2e6c6;
+  --foil: #a97a0c;
+  --foil-lit: #f0cf74;
+  /* Plain colour first: a custom property holding color-mix() is accepted by any parser and only
+     fails where it is used, so the color-mix() value sits behind @supports. The rgb triple is
+     --ink-soft (#263147) at the same 62%: change both together. */
+  --stroke: rgba(38, 49, 71, 0.62);
+  --band: max(5px, calc(var(--camw) * 0.014));
+  --emblem: max(22px, calc(var(--camw) * 0.1));
+  /* How far the bottom of the emblem hangs below the top rule of the frame. The frame's top padding
+     keeps the title below it. */
+  --emblem-drop: calc(var(--emblem) - var(--camw) * 0.032);
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: calc(var(--camw) * 0.06);
-  background: linear-gradient(
-    155deg,
-    #113f33 0%,
-    #0a2820 52%,
-    #061a15 100%
-  );
-  padding: calc(var(--camw) * 0.062);
+  padding: 3.2%;
+  /* Fine dot grain, aged edges, then the warm parchment ramp. */
+  background:
+    radial-gradient(rgba(120, 86, 20, 0.06) 0.6px, transparent 0.9px) 0 0 / 3px 3px,
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(168, 122, 30, 0.16) 100%),
+    linear-gradient(115deg, var(--paper-lit), var(--paper-warm) 82%);
   box-shadow:
-    /* Stepped gilt parchment book-edge depth */
-    3px 4px 0 -1px #d7c7a4,
-    5px 7px 0 -2px #0b261f,
-    0 calc(var(--camw) * 0.16) calc(var(--camw) * 0.28) rgba(11, 19, 36, 0.42),
-    0 calc(var(--camw) * 0.03) calc(var(--camw) * 0.07) rgba(11, 19, 36, 0.25),
-    inset 0 1px 1px rgba(255, 255, 255, 0.22),
-    inset 0 -2px 8px rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(227, 171, 31, 0.42);
-  overflow: hidden;
+    0 1px 0 #d2bf93, 1px 2px 0 #d2bf93,
+    0 calc(var(--camw) * 0.055) calc(var(--camw) * 0.09) rgba(11, 19, 36, 0.28);
   transform-origin: 50% 48%;
   will-change: transform;
 }
 
-.sb-folio-sheen {
-  position: absolute;
-  inset: -20%;
-  background: linear-gradient(
-    125deg,
-    rgba(255, 255, 255, 0) 35%,
-    rgba(245, 216, 135, 0.11) 48%,
-    rgba(255, 255, 255, 0.04) 54%,
-    rgba(255, 255, 255, 0) 68%
-  );
-  pointer-events: none;
+@supports (color: color-mix(in srgb, red, blue)) {
+  .sb-diploma-folio {
+    --stroke: color-mix(in srgb, var(--ink-soft) 62%, transparent);
+  }
 }
 
+.sb-diploma-folio::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(118deg, transparent 40%, rgba(245, 216, 135, 0.15) 50%, transparent 60%);
+  background-size: 200% 100%;
+  background-position: var(--sheen-x, 50%) center;
+}
+
+/* Portrait layouts (data-mob) dim the sheen: they are mostly touch screens, where nothing moves it
+   off the centre of the sheet. */
+.tw-root[data-mob="true"] .sb-diploma-folio::after {
+  opacity: 0.6;
+}
+
+/* Outer rule of the double frame. The ornament band and the inner rule are its pseudo-elements. */
 .sb-folio-frame {
   position: relative;
-  z-index: 1;
-  width: 100%;
+  container-type: inline-size;
   height: 100%;
-  border-radius: calc(var(--camw) * 0.036);
-  border: 1px solid rgba(227, 171, 31, 0.44);
-  background: radial-gradient(
-    circle at 50% 46%,
-    rgba(19, 68, 55, 0.48) 0%,
-    rgba(9, 34, 28, 0.92) 72%
-  );
+  border: 1px solid var(--emerald);
+  outline: 1px solid var(--foil);
+  outline-offset: 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  padding: calc(var(--camw) * 0.078) calc(var(--camw) * 0.06);
+  justify-content: space-evenly;
+  padding: max(calc(var(--band) + 3%), calc(var(--emblem-drop) + 2px)) calc(var(--band) + 2%) calc(var(--band) + 1.5%);
+  color: var(--emerald-hover);
   text-align: center;
 }
 
-.sb-folio-header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
+/* Diamond lattice band between the two rules. The mask cuts out the middle so only the ring is
+   painted. */
+.sb-folio-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: var(--band);
+  background:
+    repeating-linear-gradient(45deg, var(--foil) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-45deg, var(--foil) 0 1px, transparent 1px 4px);
+  opacity: 0.7;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
 }
 
-.sb-folio-top {
-  font-size: max(7.5px, calc(var(--camw) * 0.033));
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: rgba(245, 216, 135, 0.9);
+/* Inner rule with a double quarter-circle flourish in each corner. */
+.sb-folio-frame::after {
+  --r1: max(11px, calc(var(--camw) * 0.04));
+  --r2: calc(var(--r1) * 0.55);
+  --arc1: transparent calc(var(--r1) - 1.5px), var(--foil) calc(var(--r1) - 1px), var(--foil) var(--r1), transparent calc(var(--r1) + 0.5px);
+  --arc2: transparent calc(var(--r2) - 1.5px), var(--foil) calc(var(--r2) - 1px), var(--foil) var(--r2), transparent calc(var(--r2) + 0.5px);
+  content: "";
+  position: absolute;
+  inset: var(--band);
+  border: 1px solid var(--emerald);
+  background:
+    radial-gradient(circle var(--r1) at 0 0, var(--arc1)) 0 0 / var(--r1) var(--r1) no-repeat,
+    radial-gradient(circle var(--r1) at 100% 0, var(--arc1)) 100% 0 / var(--r1) var(--r1) no-repeat,
+    radial-gradient(circle var(--r1) at 0 100%, var(--arc1)) 0 100% / var(--r1) var(--r1) no-repeat,
+    radial-gradient(circle var(--r1) at 100% 100%, var(--arc1)) 100% 100% / var(--r1) var(--r1) no-repeat,
+    radial-gradient(circle var(--r2) at 0 0, var(--arc2)) 0 0 / var(--r2) var(--r2) no-repeat,
+    radial-gradient(circle var(--r2) at 100% 0, var(--arc2)) 100% 0 / var(--r2) var(--r2) no-repeat,
+    radial-gradient(circle var(--r2) at 0 100%, var(--arc2)) 0 100% / var(--r2) var(--r2) no-repeat,
+    radial-gradient(circle var(--r2) at 100% 100%, var(--arc2)) 100% 100% / var(--r2) var(--r2) no-repeat;
+  pointer-events: none;
 }
 
-.sb-folio-rule {
+/* Issuing emblem, centred on the inner top rule: a gold rosette around a green disc with the
+   Southern Cross. Its centre sits low enough that the tips of the rays stay on the sheet, and it
+   paints above the inner rule so the rule does not cut through the disc. */
+.sb-folio-emblem {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--emblem) / 2 - var(--camw) * 0.032);
+  left: 50%;
+  width: var(--emblem);
+  height: var(--emblem);
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+
+.sb-emblem-ground {
+  fill: var(--paper-lit);
+}
+
+.sb-emblem-rays {
+  fill: url(#sb-emblem-gold);
+  stroke: var(--foil);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+.sb-emblem-disc {
+  fill: url(#sb-emblem-green);
+}
+
+.sb-emblem-rim {
+  fill: none;
+  stroke: var(--foil-lit);
+  stroke-width: 1.2;
+}
+
+.sb-emblem-stars {
+  fill: var(--foil-lit);
+}
+
+/* Concentric rings, faded toward the edge, behind the text. */
+.sb-folio-watermark {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 42%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, rgba(169, 122, 12, 0.34) 0 1px, transparent 1px 4px);
+  -webkit-mask: radial-gradient(circle, #000 15%, transparent 68%);
+  mask: radial-gradient(circle, #000 15%, transparent 68%);
+  pointer-events: none;
+}
+
+.sb-folio-header,
+.sb-folio-name,
+.sb-folio-body,
+.sb-folio-signatures {
+  position: relative;
+}
+
+.sb-folio-header strong,
+.sb-folio-sub {
   display: block;
-  width: calc(var(--camw) * 0.26);
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(227, 171, 31, 0.65),
-    transparent
-  );
+  text-wrap: balance;
+}
+
+.sb-folio-header strong {
+  font-family: var(--font-display), sans-serif;
+  /* The title is about 16.5 times its font size wide, so 6cqw keeps it on one line. Frames too
+     narrow for that at 13px let it wrap onto two lines. */
+  font-size: clamp(13px, 6cqw, max(16px, calc(var(--camw) * 0.046)));
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+}
+
+/* Rule with a centre diamond between the title and the subtitle. */
+.sb-folio-flourish {
+  display: block;
+  position: relative;
+  width: 46%;
+  height: 7px;
+  margin: 0.5em auto 0;
+  background:
+    linear-gradient(var(--foil), var(--foil)) 0 50% / calc(50% - 7px) 1px no-repeat,
+    linear-gradient(var(--foil), var(--foil)) 100% 50% / calc(50% - 7px) 1px no-repeat;
+}
+
+.sb-folio-flourish::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  background: var(--foil);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.sb-folio-sub {
+  margin-top: 0.4em;
+  font-size: max(13px, calc(var(--camw) * 0.032));
+  line-height: 1.22;
+  color: var(--ink-soft);
+}
+
+/* Holder name placeholder on the name line, in spaced bold capitals like a printed name. */
+.sb-folio-name {
+  width: 58%;
+  padding-bottom: 0.15em;
+  border-bottom: 1px solid var(--emerald);
+  font-family: var(--font-display), sans-serif;
+  font-size: max(12px, calc(var(--camw) * 0.036));
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Three rules, the last one shorter, read as a paragraph of text. */
+.sb-folio-body {
+  width: 76%;
+  height: max(10px, calc(var(--camw) * 0.034));
+  background:
+    linear-gradient(var(--stroke), var(--stroke)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--stroke), var(--stroke)) 0 50% / 100% 1px no-repeat,
+    linear-gradient(var(--stroke), var(--stroke)) 50% 100% / 58% 1px no-repeat;
+}
+
+.sb-folio-signatures {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  width: 88%;
+}
+
+.sb-folio-signatures::before,
+.sb-folio-signatures::after {
+  content: "";
+  width: 30%;
+  margin-bottom: 3%;
+  border-bottom: 1px solid var(--stroke);
+}
+
+/* Rosette: a gold starburst around the brand seal, with two ribbon tails behind it. */
+.sb-folio-rosette {
+  position: relative;
+  isolation: isolate;
+  width: 19%;
+  aspect-ratio: 1;
+}
+
+.sb-folio-rosette::before,
+.sb-folio-rosette::after {
+  content: "";
+  position: absolute;
+  top: 55%;
+  width: 34%;
+  height: 58%;
+  background: linear-gradient(var(--emerald), var(--emerald-hover));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  z-index: -1;
+}
+
+.sb-folio-rosette::before {
+  left: 16%;
+  transform: rotate(9deg);
+}
+
+.sb-folio-rosette::after {
+  right: 16%;
+  transform: rotate(-9deg);
+}
+
+.sb-folio-burst {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 34% 28%, var(--foil-lit), var(--gold) 58%, var(--foil));
+  clip-path: polygon(100.0% 50.0%, 92.2% 58.4%, 96.2% 69.1%, 85.8% 73.9%, 85.4% 85.4%, 73.9% 85.8%, 69.1% 96.2%, 58.4% 92.2%, 50.0% 100.0%, 41.6% 92.2%, 30.9% 96.2%, 26.1% 85.8%, 14.6% 85.4%, 14.2% 73.9%, 3.8% 69.1%, 7.8% 58.4%, 0.0% 50.0%, 7.8% 41.6%, 3.8% 30.9%, 14.2% 26.1%, 14.6% 14.6%, 26.1% 14.2%, 30.9% 3.8%, 41.6% 7.8%, 50.0% 0.0%, 58.4% 7.8%, 69.1% 3.8%, 73.9% 14.2%, 85.4% 14.6%, 85.8% 26.1%, 96.2% 30.9%, 92.2% 41.6%);
 }
 
 .sb-folio-seal {
-  width: 66%;
-  aspect-ratio: 1;
+  position: absolute;
+  inset: 20%;
+  width: 60%;
+  height: 60%;
   border-radius: 50%;
-  background-size: 112%;
-  background-position: center;
-  background-repeat: no-repeat;
-  box-shadow:
-    0 10px 22px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(227, 171, 31, 0.42);
+  object-fit: cover;
+  border: 1px solid var(--foil-lit);
 }
 
-.sb-folio-bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+/* Frames whose inside width (frame minus border and side padding) is up to 282px: less height is
+   left, so the flourish sits closer to the title and the paragraph rules shrink to two. */
+@container (max-width: 282px) {
+  .sb-folio-flourish {
+    margin-top: 0.35em;
+  }
+
+  .sb-folio-body {
+    height: 7px;
+    background:
+      linear-gradient(var(--stroke), var(--stroke)) 0 0 / 100% 1px no-repeat,
+      linear-gradient(var(--stroke), var(--stroke)) 50% 100% / 62% 1px no-repeat;
+  }
 }
 
-.sb-folio-bottom strong {
-  font-family: var(--font-display), sans-serif;
-  font-size: max(9px, calc(var(--camw) * 0.044));
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: #f6d887;
+/* Inside width up to 230px: the paragraph rules go, the spacing tightens and the rosette shrinks, so
+   the text lines stay apart and the ribbon tails stay clear of the inner rule. The name line gets
+   wider so the placeholder fits. */
+@container (max-width: 230px) {
+  .sb-folio-body {
+    display: none;
+  }
+
+  .sb-folio-flourish {
+    margin-top: 0.2em;
+  }
+
+  .sb-folio-sub {
+    margin-top: 0.25em;
+  }
+
+  .sb-folio-name {
+    width: 76%;
+  }
+
+  .sb-folio-rosette {
+    width: 16%;
+  }
 }
 
-.sb-folio-bottom span {
-  font-size: max(7.5px, calc(var(--camw) * 0.03));
-  letter-spacing: 0.14em;
-  color: rgba(246, 216, 135, 0.72);
+/* Inside width up to 190px (as on a phone held sideways): height is the scarce resource. The
+   ornament rule goes, the text drops to 11-12px with tight leading, and the ribbon tails are
+   shortened to stay clear of the inner rule. */
+@container (max-width: 190px) {
+  .sb-folio-flourish {
+    display: none;
+  }
+
+  .sb-folio-header strong {
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  .sb-folio-sub {
+    margin-top: 0.1em;
+    font-size: 12px;
+    line-height: 1.05;
+  }
+
+  .sb-folio-name {
+    width: 90%;
+    padding-bottom: 0.1em;
+    font-size: 11px;
+  }
+
+  .sb-folio-rosette {
+    width: 13%;
+  }
+
+  .sb-folio-rosette::before,
+  .sb-folio-rosette::after {
+    height: 40%;
+  }
 }
 
 .tw-sky-words {
@@ -3657,18 +3916,6 @@ body.dark-nav .tw-nav .tw-nav-cta:focus-visible {
     -webkit-line-clamp: 2;
     line-clamp: 2;
     text-wrap: balance;
-  }
-
-  .sb-folio-top {
-    font-size: max(11px, calc(var(--camw) * 0.033));
-  }
-
-  .sb-folio-bottom strong {
-    font-size: max(11px, calc(var(--camw) * 0.044));
-  }
-
-  .sb-folio-bottom span {
-    font-size: max(11px, calc(var(--camw) * 0.03));
   }
 
   .tw-label-sm {
