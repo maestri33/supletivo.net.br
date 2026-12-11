@@ -2834,31 +2834,6 @@ body.dark-nav .tw-chapter-label {
   color: var(--sub-grey);
 }
 
-.ed-proto-table {
-  width: 100%;
-  padding: 18px 20px;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid rgba(11, 19, 36, 0.1);
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.ed-proto-table span {
-  display: block;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  margin-bottom: 3px;
-}
-
-.ed-proto-table strong {
-  font-size: 14px;
-  color: var(--ink);
-}
-
 /* Editorial Buttons */
 .ed-btn-emerald {
   display: inline-flex;
@@ -3420,8 +3395,7 @@ body.dark-nav .tw-chapter-label {
   }
 
   .ed-choice-pair,
-  .ed-field-row,
-  .ed-proto-table {
+  .ed-field-row {
     grid-template-columns: 1fr;
   }
 
@@ -3653,6 +3627,53 @@ body.dark-nav .tw-chapter-label {
   font-size: 16px;
 }
 
+/* One radio option per row: the whole row is the target, so it stays tall enough for a thumb. */
+.ed-choice-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ed-choice-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(11, 19, 36, 0.16);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.ed-modal-panel .ed-choice-option input[type="radio"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--emerald);
+}
+
+.ed-choice-option:has(input:checked) {
+  border-color: var(--emerald);
+  background: #eff7f3;
+  box-shadow: 0 0 0 1px var(--emerald);
+}
+
+.ed-choice-option:has(input:focus-visible) {
+  outline: 3px solid rgba(11, 93, 67, 0.35);
+  outline-offset: 2px;
+}
+
+.ed-choice-group[aria-invalid="true"] .ed-choice-option {
+  border-color: #c83e3e;
+}
+
 .ed-modal-panel .ed-proto-top {
   padding-right: 48px;
 }
@@ -3715,17 +3736,6 @@ body.dark-nav .tw-chapter-label {
 .ed-modal-close[aria-disabled="true"] {
   opacity: 0.6;
   cursor: progress;
-}
-
-.ed-proto-table-single {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.ed-proto-table small {
-  display: block;
-  margin-top: 2px;
-  font-size: 12.5px;
-  color: var(--muted);
 }
 
 @media (max-width: 600px) {

@@ -1,8 +1,8 @@
 import { API_BASE_URL } from './api-base';
-import { parsePricing, type PricingTable } from './pricing';
 import {
   extractBrazilPhoneDigits,
   extractCpfDigits,
+  parseBirthDate,
   type EnrollmentFieldId,
   type EnrollmentFormInput,
 } from './supletivo-data';
@@ -18,29 +18,17 @@ const ATTRIBUTION_PARAMS = [
 ] as const;
 
 const ATTRIBUTION_MAX_LENGTH = 255;
-const REQUEST_TIMEOUT_MS = 15000;
-// The API retries the CPF lookup by itself, so a register call can run longer than a plain write, and this limit
-// can be shorter than the API's own worst case.
+// The API looks the CPF up for at most 11 s (two attempts of 5 s with a 1 s pause) and only then checks the
+// WhatsApp, creates the payment link and writes the account, so the call needs more than the lookup alone. A call
+// the browser cuts off may still finish on the API, which is why it is never repeated as a plain retry.
 const REGISTER_TIMEOUT_MS = 25000;
-// The second attempt follows only a refused CPF lookup (code CPFHUB_UNAVAILABLE). It gets a shorter
-// wait: a visitor who is stuck behind a blocked dialog should reach the name card soon.
-const REGISTER_RETRY_TIMEOUT_MS = 12000;
-// The only answer the browser repeats: the API sends this code before it creates the checkout or writes
-// the account, so nothing was stored.
+// Sent when the API could not find the data behind the CPF and no identity was declared with the request.
 const LOOKUP_REFUSED_CODE = 'CPFHUB_UNAVAILABLE';
 
 /** The student portal, where someone who already has an account signs in. */
 export const PORTAL_URL = 'https://app.supletivo.net.br';
 
-export type LeadSubmission = EnrollmentFormInput;
-
-/** Result of the fallback write (POST /v1/leads), used only after the registration could not be completed. */
-export type LeadSubmitResult =
-  | { ok: true; pricingSnapshot: PricingTable | null }
-  /** `field` tells the modal which card the API message belongs to, when the API pointed at one. */
-  | { ok: false; message: string; field?: EnrollmentFieldId };
-
-/** Result of the registration (POST /v1/auth/register), after the single retry that follows a refused CPF lookup. */
+/** Result of the registration (POST /v1/auth/register). */
 export type RegisterResult =
   | {
       status: 'registered';
@@ -56,9 +44,9 @@ export type RegisterResult =
       portalLoginUrl?: string;
     }
   /**
-   * The CPF lookup was refused again, or the API answered with a server error or not at all: the modal asks for
-   * the name instead. After the last two the account may already exist; the later lead write is safe because the
-   * API finds the existing user.
+   * The API could not find the data behind the CPF (code CPFHUB_UNAVAILABLE), answered with a server error or did
+   * not answer in time. Without a declared identity the modal then asks for it; with one, the modal asks the
+   * visitor to try again.
    */
   | { status: 'lookup_unavailable' };
 
@@ -80,6 +68,9 @@ const FIELD_BY_ERROR_CODE: Readonly<Record<string, EnrollmentFieldId>> = {
   INVALID_CPF: 'cpf',
   CPF_NOT_FOUND: 'cpf',
   CPF_CONFLICT: 'cpf',
+  INVALID_DECLARED_NAME: 'name',
+  INVALID_DECLARED_BIRTH_DATE: 'birthDate',
+  INVALID_DECLARED_GENDER: 'gender',
   INVALID_PHONE: 'whatsapp',
   WHATSAPP_INVALID: 'whatsapp',
   PHONE_ALREADY_REGISTERED: 'whatsapp',
@@ -89,8 +80,7 @@ const FIELD_BY_ERROR_CODE: Readonly<Record<string, EnrollmentFieldId>> = {
 
 /**
  * Maps an API refusal to the card that can fix it. The error code wins when the API sends one; without a known
- * code the message is the signal. That covers the plain `Error(...)` refusals of POST /v1/leads, which carry no
- * code, and any register refusal whose code is not in the table.
+ * code the message is the signal, which covers any refusal whose code is not in the table.
  */
 function failedField(code: unknown, message: string): EnrollmentFieldId | undefined {
   if (typeof code === 'string' && code in FIELD_BY_ERROR_CODE) return FIELD_BY_ERROR_CODE[code];
@@ -128,41 +118,38 @@ async function postJson(path: string, payload: unknown, timeoutMs: number): Prom
   }
 }
 
-function isLookupRefused(answer: ApiAnswer): boolean {
-  return answer.body.code === LOOKUP_REFUSED_CODE;
-}
-
 function isServerFailure(answer: ApiAnswer): boolean {
-  return answer.status === 0 || answer.status >= 500 || isLookupRefused(answer);
+  return answer.status === 0 || answer.status >= 500 || answer.body.code === LOOKUP_REFUSED_CODE;
 }
 
 /**
- * Registers the enrollment on the Supletivo API (POST /v1/auth/register). The API finds the name from the CPF,
- * so the body carries no name.
+ * Registers the enrollment on the Supletivo API (POST /v1/auth/register). The API finds the name, birth date and
+ * gender from the CPF, so the body carries them only when `declareIdentity` is true, after that search failed.
+ * The API then registers the person with the declared values, exactly as it does after a successful search.
  *
- * Only a refused CPF lookup (code CPFHUB_UNAVAILABLE) is repeated, once with the same body: the API sends that
- * answer before it writes anything, so the repeat cannot hit an account the first request created. A timeout, a
- * network failure or any other server error is not repeated, because the API may have finished the write after
- * the browser stopped waiting, and the repeat would then be refused as a phone that is already registered. Those
- * cases, like a second refused lookup, return `lookup_unavailable`, and the caller falls back to `submitLead`
- * with a typed name.
+ * Nothing is repeated here: the API already repeats its own CPF search, and a call the browser stopped waiting
+ * for may have finished on the API, so a repeat could be refused as a phone that is already registered. A refused
+ * search, a server error and a missing answer all return `lookup_unavailable`.
  */
 export async function registerEnrollment(
-  input: Readonly<Omit<LeadSubmission, 'name'>>,
-  options: { onRetry?: () => void } = {}
+  input: Readonly<EnrollmentFormInput>,
+  options: { declareIdentity: boolean }
 ): Promise<RegisterResult> {
-  const payload = {
+  const payload: Record<string, unknown> = {
     phone: extractBrazilPhoneDigits(input.whatsapp),
     cpf: extractCpfDigits(input.cpf),
     email: input.email.trim(),
     ...readAttribution(window.location.search),
   };
-
-  let answer = await postJson('/v1/auth/register', payload, REGISTER_TIMEOUT_MS);
-  if (isLookupRefused(answer)) {
-    options.onRetry?.();
-    answer = await postJson('/v1/auth/register', payload, REGISTER_RETRY_TIMEOUT_MS);
+  if (options.declareIdentity) {
+    payload.declared_identity = {
+      full_name: input.name.trim(),
+      birth_date: parseBirthDate(input.birthDate),
+      gender: input.gender,
+    };
   }
+
+  const answer = await postJson('/v1/auth/register', payload, REGISTER_TIMEOUT_MS);
   if (isServerFailure(answer)) return { status: 'lookup_unavailable' };
 
   if (answer.status >= 200 && answer.status < 300) {
@@ -182,33 +169,4 @@ export async function registerEnrollment(
     field: failedField(answer.body.code, message),
     ...(answer.body.code === 'PHONE_ALREADY_REGISTERED' ? { portalLoginUrl: PORTAL_URL } : {}),
   };
-}
-
-/**
- * Registers the pre-enrollment as a lead (POST /v1/leads). Only used when `registerEnrollment` returned
- * `lookup_unavailable`, so this is the one write that carries a typed name.
- */
-export async function submitLead(input: Readonly<LeadSubmission>): Promise<LeadSubmitResult> {
-  const answer = await postJson(
-    '/v1/leads',
-    {
-      phone: extractBrazilPhoneDigits(input.whatsapp),
-      cpf: extractCpfDigits(input.cpf),
-      name: input.name.trim(),
-      email: input.email.trim(),
-      ...readAttribution(window.location.search),
-    },
-    REQUEST_TIMEOUT_MS
-  );
-
-  if (answer.status >= 200 && answer.status < 300) {
-    // The API answers with the price table frozen for this lead; the confirmation is built from it.
-    return { ok: true, pricingSnapshot: parsePricing(answer.body.pricing_snapshot) };
-  }
-
-  const apiMessage = answer.body.message ?? answer.body.error;
-  if (answer.status >= 400 && answer.status < 500 && typeof apiMessage === 'string') {
-    return { ok: false, message: apiMessage, field: failedField(answer.body.code, apiMessage) };
-  }
-  return { ok: false, message: GENERIC_ERROR };
 }

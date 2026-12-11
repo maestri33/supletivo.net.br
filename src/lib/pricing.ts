@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { API_BASE_URL } from './api-base';
 
-/** Price table as served by `GET /v1/catalog/pricing` and frozen in `POST /v1/leads` (`pricing_snapshot`). */
+/** Price table as served by `GET /v1/catalog/pricing`. */
 export interface PricingTable {
   pix: string;
   card: { installments: number; installment: string; total: string };
@@ -100,11 +100,6 @@ export function buildOffer(table: PricingTable | null): Offer | null {
 /** "Cartão de crédito em até Nx" (no amount), or a neutral label while the table is not available. */
 export function cardOfferLabel(offer: Offer | null): string {
   return offer ? `Cartão de crédito em até ${offer.card.installments}x` : 'Cartão de crédito';
-}
-
-/** "R$ x à vista no Pix", or a neutral label while the table is not available. */
-export function pixOfferLabel(offer: Offer | null): string {
-  return offer ? `${offer.pix.price} à vista no Pix` : 'Pix à vista';
 }
 
 async function fetchPricing(): Promise<PricingTable | null> {
