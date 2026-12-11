@@ -22,10 +22,11 @@ const REQUEST_TIMEOUT_MS = 15000;
 // The API retries the CPF lookup by itself, so a register call can run longer than a plain write, and this limit
 // can be shorter than the API's own worst case.
 const REGISTER_TIMEOUT_MS = 25000;
-// The second attempt only follows a refused CPF lookup, which the API has just retried itself, so it gets a
-// shorter wait: a visitor who is stuck behind a blocked dialog should reach the name card soon.
+// The second attempt follows only a refused CPF lookup (code CPFHUB_UNAVAILABLE). It gets a shorter
+// wait: a visitor who is stuck behind a blocked dialog should reach the name card soon.
 const REGISTER_RETRY_TIMEOUT_MS = 12000;
-// The one answer that proves nothing was stored: the API sends it before it writes the account.
+// The only answer the browser repeats: the API sends this code before it creates the checkout or writes
+// the account, so nothing was stored.
 const LOOKUP_REFUSED_CODE = 'CPFHUB_UNAVAILABLE';
 
 /** The student portal, where someone who already has an account signs in. */
@@ -33,7 +34,7 @@ export const PORTAL_URL = 'https://app.supletivo.net.br';
 
 export type LeadSubmission = EnrollmentFormInput;
 
-/** Result of the fallback write (POST /v1/leads), used only after the registration did not get an answer. */
+/** Result of the fallback write (POST /v1/leads), used only after the registration could not be completed. */
 export type LeadSubmitResult =
   | { ok: true; pricingSnapshot: PricingTable | null }
   /** `field` tells the modal which card the API message belongs to, when the API pointed at one. */
@@ -184,8 +185,8 @@ export async function registerEnrollment(
 }
 
 /**
- * Registers the pre-enrollment as a lead (POST /v1/leads). Only used when `registerEnrollment` could not get
- * the name from the CPF, so this is the one write that carries a typed name.
+ * Registers the pre-enrollment as a lead (POST /v1/leads). Only used when `registerEnrollment` returned
+ * `lookup_unavailable`, so this is the one write that carries a typed name.
  */
 export async function submitLead(input: Readonly<LeadSubmission>): Promise<LeadSubmitResult> {
   const answer = await postJson(

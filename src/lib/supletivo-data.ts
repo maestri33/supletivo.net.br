@@ -630,7 +630,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
 export type EnrollmentFieldId = 'whatsapp' | 'cpf' | 'name' | 'email';
 
 export interface EnrollmentFormInput {
-  /** Only filled when the registration did not get an answer; the API otherwise finds the name by itself. */
+  /** Only filled when the registration could not be completed; the API otherwise finds the name by itself. */
   name: string;
   whatsapp: string;
   cpf: string;
@@ -738,7 +738,7 @@ export function validateEnrollmentField(
 
 /**
  * Ordered cards of the pre-enrollment modal, one field per card. The name is deliberately not here: the API
- * finds it from the CPF, so NAME_FALLBACK_STEP is added only when the registration did not get an answer.
+ * finds it from the CPF, so NAME_FALLBACK_STEP is added only when the registration could not be completed.
  */
 export interface EnrollmentStep {
   field: EnrollmentFieldId;
@@ -791,7 +791,7 @@ export const ENROLLMENT_STEPS: readonly EnrollmentStep[] = [
 export const NAME_FALLBACK_STEP: EnrollmentStep = {
   field: 'name',
   title: 'Como você se chama?',
-  hint: 'Não conseguimos buscar seu nome agora. Informe seu nome completo, como está no documento.',
+  hint: 'Não conseguimos concluir seu cadastro agora. Informe seu nome completo, como está no documento.',
   label: 'Nome completo',
   placeholder: 'Seu nome completo',
   type: 'text',
