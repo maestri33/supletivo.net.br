@@ -767,7 +767,7 @@ export function validateEnrollmentField(
     case 'birthDate':
       return parseBirthDate(input.birthDate)
         ? null
-        : 'Informe uma data de nascimento válida, no formato dia/mês/ano (ex.: 25/03/1990).';
+        : 'Informe uma data de nascimento válida, a partir de 1900 e anterior a hoje, no formato dia/mês/ano (ex.: 25/03/1990).';
     case 'gender':
       return input.gender === '' ? 'Escolha uma das opções.' : null;
     case 'cpf': {
