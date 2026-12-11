@@ -154,7 +154,7 @@ export function StoryCardExplorerModal({
             <p className="sb-eyebrow">ACERVO COMPLETO · 12 ETAPAS E HISTÓRIAS</p>
             <h2 className="sb-drawer-title">Do primeiro passo ao diploma oficial</h2>
             <p className="sb-drawer-sub">
-              Explore cada etapa do EJA online, histórias reais de conclusão e o amparo legal completo do certificado.
+              Explore cada etapa do supletivo online, histórias reais de conclusão e o amparo legal completo do certificado.
             </p>
           </div>
           <button
@@ -334,7 +334,7 @@ const EDITORIAL_STEPS: readonly JourneyStep[] = [
     num: '01',
     tag: 'MATRÍCULA EM 5 MINUTOS',
     title: 'Inscrição direta pelo celular, sem fila e sem julgamento.',
-    body: 'Você envia seus dados direto pelo smartphone, sem precisar enfrentar secretaria de escola nem esperar início de semestre. A liberação à plataforma EJA é imediata, com acolhimento humano do primeiro contato ao diploma.',
+    body: 'Você envia seus dados direto pelo smartphone, sem precisar enfrentar secretaria de escola nem esperar início de semestre. A liberação à plataforma de estudos é imediata, com acolhimento humano do primeiro contato ao diploma.',
     detail: 'Acesso imediato · Plataforma leve até no 4G',
     photoUrl: SUPLETIVO_ASSETS.gridA,
     col: 0,
@@ -376,7 +376,7 @@ const OFFER_DELIVERABLES = [
   },
   {
     num: '02',
-    title: 'Material completo de Ensino Médio ou Fundamental (EJA)',
+    title: 'Material completo de Ensino Médio ou Fundamental',
     note: 'Linguagem clara, objetiva e feita para adultos',
   },
   {
@@ -452,7 +452,7 @@ export function SupletivoConversionSections({
                 Você já tem direito a concluir seus estudos hoje?
               </h2>
               <p className="ed-lead">
-                A legislação brasileira do EJA define uma idade mínima exata para cada etapa. Toque na sua faixa etária para consultar seu enquadramento na LDB:
+                A legislação brasileira define uma idade mínima exata para concluir cada etapa pelo supletivo. Toque na sua faixa etária para consultar seu enquadramento na LDB:
               </p>
 
               <div
@@ -473,7 +473,7 @@ export function SupletivoConversionSections({
                       id: '15to17' as const,
                       num: '02',
                       title: 'Entre 15 e 17 anos completos',
-                      sub: 'Ensino Fundamental (EJA)',
+                      sub: 'Ensino Fundamental',
                     },
                     {
                       id: 'under15' as const,
@@ -538,7 +538,7 @@ export function SupletivoConversionSections({
                   <div className="ed-decl-head">
                     <span className="ed-decl-stamp">
                       <Scale size={14} aria-hidden="true" />
-                      <span>PARECER LDB · MODALIDADE EJA</span>
+                      <span>PARECER LDB · LEI Nº 9.394/96</span>
                     </span>
                     <span className="ed-decl-badge">{eligibility.badge}</span>
                   </div>
@@ -760,7 +760,7 @@ export function SupletivoConversionSections({
               <div className="ed-ledger-col">
                 <span className="ed-ledger-code">01 / LDB</span>
                 <strong>Lei Federal nº 9.394/96</strong>
-                <span>Direito nacional ao EJA previsto nos Art. 37 e 38.</span>
+                <span>Direito ao supletivo previsto nos Art. 37 e 38.</span>
               </div>
               <div className="ed-ledger-col">
                 <span className="ed-ledger-code">02 / CREDENCIAMENTO</span>
@@ -1127,7 +1127,7 @@ export function SupletivoConversionSections({
                   aria-label="Diploma oficial enrolado com laço verde esmeralda e selo dourado"
                 />
                 <span className="ed-enroll-photo-tag">
-                  EJA OFICIAL · VÁLIDO EM TODO O BRASIL
+                  DIPLOMA VÁLIDO EM TODO O BRASIL
                 </span>
               </div>
 
@@ -1196,7 +1196,7 @@ export function SupletivoConversionSections({
                 <SupletivoBrandMark />
               </a>
               <p>
-                Educação de Jovens e Adultos (EJA) com estudo 100% digital no celular, prova presencial oficial e certificação válida em todo o Brasil.
+                Conclusão do Ensino Médio e do Ensino Fundamental com estudo 100% digital no celular, prova presencial oficial e certificação válida em todo o Brasil.
               </p>
             </div>
 
@@ -1227,7 +1227,7 @@ export function SupletivoConversionSections({
 
           <div className="ed-footer-legal">
             <span>
-              © 2025 Supletivo Brasil · Modalidade EJA amparada pela Lei Federal nº 9.394/96 (LDB, Art. 37 e 38), com certificação emitida por instituição parceira credenciada pelo CEE mediante prova presencial oficial e publicação em Diário Oficial.
+              © 2025 Supletivo Brasil · Conclusão do Ensino Médio e do Ensino Fundamental amparada pela Lei Federal nº 9.394/96 (LDB, Art. 37 e 38), com certificação emitida por instituição parceira credenciada pelo CEE mediante prova presencial oficial e publicação em Diário Oficial.
             </span>
             <span>
               Garantia legal de 7 dias (Art. 49 CDC) · LGPD Lei nº 13.709/18

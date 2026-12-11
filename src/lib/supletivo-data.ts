@@ -194,7 +194,7 @@ export const STORY_CARDS: readonly StoryCardItem[] = [
     detailPoints: [
       'Você não precisa explicar nem justificar por que parou',
       'Atendimento humano do primeiro contato até o certificado',
-      'Acesso organizado ao ambiente de preparação EJA',
+      'Acesso organizado ao ambiente de preparação',
     ],
     ctaLabel: 'Dar o primeiro passo',
     ctaStage: 'medio',
@@ -351,12 +351,12 @@ export const STORY_CARDS: readonly StoryCardItem[] = [
     row: 1,
     category: 'passos',
     categoryLabel: 'Passo a Passo',
-    tag: 'MÉTODO EJA',
+    tag: 'MÉTODO',
     shortLabel: 'Método para adultos',
     title: 'Feito para quem já tem bagagem de vida',
     subtitle: 'Foco no essencial que cai na avaliação oficial',
     summary:
-      'Você não precisa repetir três anos de aulas expositivas. A metodologia EJA reconhece sua experiência de adulto e organiza o conteúdo com clareza e respeito.',
+      'Você não precisa repetir três anos de aulas expositivas. A metodologia do supletivo reconhece sua experiência de adulto e organiza o conteúdo com clareza e respeito.',
     metricLabel: 'Modalidade',
     metricValue: 'Fundamental e Médio',
     detailPoints: [
@@ -378,9 +378,9 @@ export const STORY_CARDS: readonly StoryCardItem[] = [
     tag: 'LEI FEDERAL',
     shortLabel: 'Lei 9.394/96',
     title: 'Direito amparado pela Lei 9.394/96',
-    subtitle: 'Educação de Jovens e Adultos prevista na LDB',
+    subtitle: 'Conclusão pelo supletivo prevista na LDB',
     summary:
-      'A conclusão pela modalidade EJA é um direito previsto na Lei de Diretrizes e Bases da Educação Nacional (Art. 37 e 38) — caminho sério, regulamentado e sem atalhos.',
+      'A conclusão dos estudos pelo supletivo é um direito previsto na Lei de Diretrizes e Bases da Educação Nacional (Art. 37 e 38): caminho sério, regulamentado e sem atalhos.',
     metricLabel: 'Base legal',
     metricValue: 'LDB · Art. 37 e 38',
     detailPoints: [
@@ -491,7 +491,7 @@ export const STUDENT_OUTCOMES: readonly StudentOutcome[] = [
     achievement: 'Promovido a supervisor logístico',
     quote:
       '“Eu já liderava a equipe há dois anos, mas o RH não podia assinar minha promoção sem o Ensino Médio. Estudei trinta minutos toda noite, fiz minha prova oficial e finalmente destravei minha carreira.”',
-    stageLabel: 'Ensino Médio EJA',
+    stageLabel: 'Ensino Médio',
     photoUrl: SUPLETIVO_ASSETS.gridC,
     col: 1,
     row: 0,
@@ -506,7 +506,7 @@ export const STUDENT_OUTCOMES: readonly StudentOutcome[] = [
     achievement: 'Ingressou na faculdade de Pedagogia',
     quote:
       '“Parei no segundo ano quando minha filha nasceu e carreguei essa vergonha em silêncio por mais de uma década. Voltei sem julgamento, fechei meu ciclo e hoje ela me vê estudando na faculdade.”',
-    stageLabel: 'Ensino Médio EJA',
+    stageLabel: 'Ensino Médio',
     photoUrl: SUPLETIVO_ASSETS.gridB,
     col: 0,
     row: 0,
@@ -521,7 +521,7 @@ export const STUDENT_OUTCOMES: readonly StudentOutcome[] = [
     achievement: 'Certificado aceito em concurso municipal',
     quote:
       '“Tinha muito receio de promessas fáceis na internet. Quando entendi o amparo da LDB e vi que a avaliação final era presencial em polo credenciado, fiz com paz de espírito e tomei posse.”',
-    stageLabel: 'Ensino Médio EJA',
+    stageLabel: 'Ensino Médio',
     photoUrl: SUPLETIVO_ASSETS.gridA,
     col: 0,
     row: 0,
@@ -550,7 +550,7 @@ export function evaluateEligibility(bracket: AgeBracket): EligibilityResult {
       badge: 'Apto para Ensino Médio e Fundamental',
       headline: 'Sim — a lei já garante seu direito de concluir o Ensino Médio.',
       explanation:
-        'Com 18 anos completos ou mais, você cumpre integralmente a exigência da Lei Federal nº 9.394/96 (LDB) para retomar e concluir o Ensino Médio pela modalidade EJA, com preparação a distância no seu ritmo e avaliação presencial oficial.',
+        'Com 18 anos completos ou mais, você cumpre integralmente a exigência da Lei Federal nº 9.394/96 (LDB) para retomar e concluir o Ensino Médio pelo supletivo, com preparação a distância no seu ritmo e avaliação presencial oficial.',
       recommendedStage: 'medio',
       ctaLabel: 'Iniciar minha retomada no Ensino Médio',
       legalNote: 'Base legal: LDB Art. 38, §1º, inciso II — idade mínima de 18 anos para o Ensino Médio.',
@@ -561,9 +561,9 @@ export function evaluateEligibility(bracket: AgeBracket): EligibilityResult {
       bracket,
       eligible: true,
       badge: 'Apto para Ensino Fundamental',
-      headline: 'Você já pode concluir o Ensino Fundamental pela modalidade EJA.',
+      headline: 'Você já pode concluir o Ensino Fundamental pelo supletivo.',
       explanation:
-        'Entre 15 e 17 anos completos, a legislação brasileira já autoriza a conclusão do Ensino Fundamental na modalidade EJA com prova presencial oficial. Para o Ensino Médio, a lei exige aguardar completar 18 anos.',
+        'Entre 15 e 17 anos completos, a legislação brasileira já autoriza a conclusão do Ensino Fundamental pelo supletivo com prova presencial oficial. Para o Ensino Médio, a lei exige aguardar completar 18 anos.',
       recommendedStage: 'fundamental',
       ctaLabel: 'Iniciar matrícula no Ensino Fundamental',
       legalNote: 'Base legal: LDB Art. 38, §1º, inciso I — idade mínima de 15 anos para o Ensino Fundamental.',
@@ -573,9 +573,9 @@ export function evaluateEligibility(bracket: AgeBracket): EligibilityResult {
     bracket,
     eligible: false,
     badge: 'Ainda não atingiu a idade mínima legal',
-    headline: 'Pela lei brasileira, o supletivo EJA começa aos 15 anos.',
+    headline: 'Pela lei brasileira, o supletivo começa aos 15 anos.',
     explanation:
-      'Levamos sua história e a legislação a sério: pela Lei Federal nº 9.394/96 (LDB), nenhuma instituição pode certificar via EJA menores de 15 anos. Siga firme na escola regular e, se precisar no futuro, estaremos de portas abertas.',
+      'Levamos sua história e a legislação a sério: pela Lei Federal nº 9.394/96 (LDB), nenhuma instituição pode certificar pelo supletivo menores de 15 anos. Siga firme na escola regular e, se precisar no futuro, estaremos de portas abertas.',
     recommendedStage: null,
     ctaLabel: null,
     legalNote: 'Compromisso com transparência: seguimos rigorosamente a Lei nº 9.394/96.',
@@ -593,13 +593,13 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     id: 'validade',
     question: 'O certificado do Supletivo Brasil é reconhecido e válido em todo o Brasil?',
     answer:
-      'Sim. Todo o processo segue a Lei Federal nº 9.394/96 (LDB) para Educação de Jovens e Adultos (EJA), com certificação emitida por instituição de ensino parceira autorizada pelo Conselho Estadual de Educação (CEE) e publicação/homologação oficial. É aceito em faculdades, empresas, cursos técnicos e concursos públicos em todo o território nacional.',
+      'Sim. Todo o processo segue a Lei Federal nº 9.394/96 (LDB, Art. 37 e 38), com certificação emitida por instituição de ensino parceira autorizada pelo Conselho Estadual de Educação (CEE) e publicação/homologação oficial. É aceito em faculdades, empresas, cursos técnicos e concursos públicos em todo o território nacional.',
   },
   {
     id: 'prova',
     question: 'Por que a avaliação final precisa ser presencial?',
     answer:
-      'Porque a legislação brasileira exige que a prova de certificação EJA seja presencial em polo credenciado. Longe de ser um obstáculo, essa etapa é a sua maior proteção — é ela que comprova a legitimidade do diploma. Desconfie de qualquer promessa de certificado sem avaliação oficial. Você estuda no seu ritmo com nosso material preparatório a distância e agenda a prova quando se sentir seguro(a).',
+      'Porque a legislação brasileira exige que a prova de certificação do supletivo seja presencial em polo credenciado. Longe de ser um obstáculo, essa etapa é a sua maior proteção: é ela que comprova a legitimidade do diploma. Desconfie de qualquer promessa de certificado sem avaliação oficial. Você estuda no seu ritmo com nosso material preparatório a distância e agenda a prova quando se sentir seguro(a).',
   },
   {
     id: 'preco',
@@ -617,7 +617,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     id: 'faculdade-concurso',
     question: 'Posso usar o diploma para faculdade, Enem e concurso público?',
     answer:
-      'Sim. O certificado de conclusão do Ensino Médio EJA tem exatamente a mesma validade jurídica do certificado obtido no ensino regular. Você pode se matricular em universidades presenciais ou EAD, prestar Enem, ProUni, Fies, cursos técnicos e tomar posse em concursos públicos.',
+      'Sim. O certificado de conclusão do Ensino Médio pelo supletivo tem exatamente a mesma validade jurídica do certificado obtido no ensino regular. Você pode se matricular em universidades presenciais ou EAD, prestar Enem, ProUni, Fies, cursos técnicos e tomar posse em concursos públicos.',
   },
   {
     id: 'garantia',
