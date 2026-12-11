@@ -767,7 +767,7 @@ export function validateEnrollmentField(
     case 'birthDate':
       return parseBirthDate(input.birthDate)
         ? null
-        : 'Informe uma data de nascimento válida, no formato dia/mês/ano (ex: 25/03/1990).';
+        : 'Informe uma data de nascimento válida, no formato dia/mês/ano (ex.: 25/03/1990).';
     case 'gender':
       return input.gender === '' ? 'Escolha uma das opções.' : null;
     case 'cpf': {
@@ -827,7 +827,7 @@ export const ENROLLMENT_STEPS: readonly EnrollmentStep[] = [
   {
     field: 'cpf',
     title: 'Qual é o seu CPF?',
-    hint: 'Digite só os números. Buscamos seus dados pelo CPF, então você não precisa digitar o resto.',
+    hint: 'Digite só os números. Buscamos seu nome, data de nascimento e gênero pelo CPF, então você não precisa digitar.',
     label: 'CPF',
     placeholder: '000.000.000-00',
     type: 'text',
