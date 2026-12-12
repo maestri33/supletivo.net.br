@@ -658,7 +658,9 @@ export function SupletivoConversionSections({
                       aria-controls={isActive ? `step-panel-${idx}` : undefined}
                       onClick={() => setActiveStepIdx(idx)}
                     >
-                      <span className="ed-step-big-num">{step.num}</span>
+                      <span className="ed-step-big-num" aria-hidden="true">
+                        {step.num}
+                      </span>
                       <span className="ed-step-heading-col">
                         <span className="ed-step-tag">{step.tag}</span>
                         <span className="ed-step-title">{step.title}</span>
