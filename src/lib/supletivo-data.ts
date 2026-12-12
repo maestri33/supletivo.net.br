@@ -627,11 +627,16 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   },
 ] as const;
 
-export type EnrollmentFieldId = 'whatsapp' | 'cpf' | 'name' | 'email';
+export type EnrollmentFieldId = 'whatsapp' | 'cpf' | 'name' | 'email' | 'birthDate' | 'gender';
+
+export type DeclaredGender = 'M' | 'F' | 'OTHER';
 
 export interface EnrollmentFormInput {
-  /** Only filled when the registration could not be completed; the API otherwise finds the name by itself. */
+  /** The name, birth date and gender are only filled when the CPF search failed; the API otherwise finds them. */
   name: string;
+  /** DD/MM/AAAA as typed; `parseBirthDate` turns it into the ISO date the API takes. */
+  birthDate: string;
+  gender: DeclaredGender | '';
   whatsapp: string;
   cpf: string;
   email: string;
@@ -705,6 +710,50 @@ export function isValidCpf(raw: string): boolean {
   );
 }
 
+const BIRTH_DATE_DIGITS = 8;
+
+/** Applies the DD/MM/AAAA mask to whatever digits exist so far. */
+export function formatBirthDate(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, BIRTH_DATE_DIGITS);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+/** The API refuses earlier dates. */
+const EARLIEST_BIRTH_YEAR = 1900;
+
+/**
+ * ISO date (YYYY-MM-DD) of a complete DD/MM/AAAA value, or null when it is incomplete, not a real calendar
+ * date, before 1900 or not before today. "Today" is the UTC day, the same one the API compares against, so a
+ * date accepted here is not refused there for being in the future, as long as the device clock is right.
+ */
+export function parseBirthDate(raw: string, now: Date = new Date()): string | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(raw.trim());
+  if (!match) return null;
+  const [, dd, mm, yyyy] = match;
+  const day = Number(dd);
+  const month = Number(mm);
+  const year = Number(yyyy);
+  if (year < EARLIEST_BIRTH_YEAR || month < 1 || month > 12 || day < 1) return null;
+  // Day 0 of the next month is the last day of this one, which also settles leap years.
+  if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return null;
+  const iso = `${yyyy}-${mm}-${dd}`;
+  return iso < now.toISOString().slice(0, 10) ? iso : null;
+}
+
+const NAME_MAX_LENGTH = 150;
+/** One word of a name: letters, with single apostrophes or hyphens between letters (D'Ávila, Maria-Clara). */
+const NAME_WORD = /^\p{L}+(?:['’-]\p{L}+)*$/u;
+
+/** True for a full name of at least two words, in the shape the API accepts. */
+export function isValidFullName(raw: string): boolean {
+  const name = raw.trim().normalize('NFC');
+  if (name.length > NAME_MAX_LENGTH) return false;
+  const words = name.split(/ +/);
+  return words.length >= 2 && words.every((word) => NAME_WORD.test(word));
+}
+
 /** Validates one field; returns the PT-BR message to show, or null when the value is acceptable. */
 export function validateEnrollmentField(
   field: EnrollmentFieldId,
@@ -712,7 +761,15 @@ export function validateEnrollmentField(
 ): string | null {
   switch (field) {
     case 'name':
-      return input.name.trim().length < 3 ? 'Informe seu nome completo.' : null;
+      return isValidFullName(input.name)
+        ? null
+        : 'Informe seu nome completo, com nome e sobrenome. Use só letras, espaços, apóstrofo ou hífen.';
+    case 'birthDate':
+      return parseBirthDate(input.birthDate)
+        ? null
+        : 'Informe uma data de nascimento válida, a partir de 1900 e anterior a hoje, no formato dia/mês/ano (ex.: 25/03/1990).';
+    case 'gender':
+      return input.gender === '' ? 'Escolha uma das opções.' : null;
     case 'cpf': {
       if (extractCpfDigits(input.cpf).length < CPF_DIGITS) {
         return 'Informe seu CPF com os 11 números.';
@@ -737,8 +794,9 @@ export function validateEnrollmentField(
 }
 
 /**
- * Ordered cards of the pre-enrollment modal, one field per card. The name is deliberately not here: the API
- * finds it from the CPF, so NAME_FALLBACK_STEP is added only when the registration could not be completed.
+ * Ordered cards of the pre-enrollment modal, one field per card. The name, birth date and gender are
+ * deliberately not here: the API finds them from the CPF, so IDENTITY_FALLBACK_STEPS are added only when
+ * that search failed.
  */
 export interface EnrollmentStep {
   field: EnrollmentFieldId;
@@ -748,9 +806,11 @@ export interface EnrollmentStep {
   hint: string;
   label: string;
   placeholder: string;
-  type: 'text' | 'tel' | 'email';
+  /** 'choice' renders `options` as a radio group instead of a text input. */
+  type: 'text' | 'tel' | 'email' | 'choice';
   inputMode: 'text' | 'tel' | 'email' | 'numeric';
   autoComplete: string;
+  options?: readonly { value: DeclaredGender; label: string }[];
 }
 
 export const ENROLLMENT_STEPS: readonly EnrollmentStep[] = [
@@ -767,7 +827,7 @@ export const ENROLLMENT_STEPS: readonly EnrollmentStep[] = [
   {
     field: 'cpf',
     title: 'Qual é o seu CPF?',
-    hint: 'Digite só os números. Buscamos seu nome pelo CPF, então você não precisa digitar.',
+    hint: 'Digite só os números. Buscamos seu nome, data de nascimento e gênero pelo CPF, então você não precisa digitar.',
     label: 'CPF',
     placeholder: '000.000.000-00',
     type: 'text',
@@ -787,17 +847,47 @@ export const ENROLLMENT_STEPS: readonly EnrollmentStep[] = [
   },
 ] as const;
 
-/** Extra card shown after the e-mail card, only when the registration could not be completed automatically. */
-export const NAME_FALLBACK_STEP: EnrollmentStep = {
-  field: 'name',
-  title: 'Como você se chama?',
-  hint: 'Não conseguimos concluir seu cadastro agora. Informe seu nome completo, como está no documento.',
-  label: 'Nome completo',
-  placeholder: 'Seu nome completo',
-  type: 'text',
-  inputMode: 'text',
-  autoComplete: 'name',
-};
+/**
+ * Extra cards shown after the e-mail card, only when the CPF search failed. They ask for what that search
+ * would have returned, and the hint of the first one says why they appear.
+ */
+export const IDENTITY_FALLBACK_STEPS: readonly EnrollmentStep[] = [
+  {
+    field: 'name',
+    title: 'Como você se chama?',
+    hint: 'Não conseguimos concluir seu cadastro agora. Para continuar, precisamos de mais três informações. Primeiro, seu nome completo, como está no documento.',
+    label: 'Nome completo',
+    placeholder: 'Seu nome completo',
+    type: 'text',
+    inputMode: 'text',
+    autoComplete: 'name',
+  },
+  {
+    field: 'birthDate',
+    title: 'Qual é a sua data de nascimento?',
+    hint: 'Segunda de três informações. Digite só os números: dia, mês e ano.',
+    label: 'Data de nascimento',
+    placeholder: 'DD/MM/AAAA',
+    type: 'text',
+    inputMode: 'numeric',
+    autoComplete: 'bday',
+  },
+  {
+    field: 'gender',
+    title: 'Qual é o seu gênero?',
+    hint: 'Última informação. Escolha a opção que você preferir.',
+    label: 'Gênero',
+    placeholder: '',
+    type: 'choice',
+    inputMode: 'text',
+    autoComplete: 'off',
+    options: [
+      { value: 'M', label: 'Masculino' },
+      { value: 'F', label: 'Feminino' },
+      { value: 'OTHER', label: 'Outro ou prefiro não informar' },
+    ],
+  },
+];
 
 /** Validates every field of the given cards (used right before submitting). */
 export function validateEnrollmentForm(
