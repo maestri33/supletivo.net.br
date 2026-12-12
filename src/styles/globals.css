@@ -3905,6 +3905,10 @@ body.dark-nav .tw-nav .tw-nav-cta:focus-visible {
 
 /* Text floor: 11px minimum, phones only so the desktop layout stays as on main. */
 @media (max-width: 600px) {
+  .tw-card.is-behind-card .tw-card-meta {
+    visibility: hidden;
+  }
+
   .tw-card-num {
     font-size: max(11px, calc(var(--cw) * 0.052px));
   }

@@ -922,11 +922,14 @@ export default function TidewellStory() {
       snapCardsRef.current = false;
       const immediateCards = reducedMotion || p <= 0.004 || snapNow;
       const ptrInfluence = reducedMotion || m.mob ? 0 : 1 - clamp(skyDisp * 2, 0, 1);
-      for (let i = 0; i < 12; i++) {
+      const formingPile = m.W <= 600 && p > 0.21 && p < 0.41;
+      const pileLabels: CardPose[] = [];
+      // Later cards paint in front, so their labels get the available space first.
+      for (let i = cardCurrents.length - 1; i >= 0; i--) {
         const target = reducedMotion
           ? computeFanPose(i, m)
           : computeCardTargetPose(i, p, m, introSec, reducedMotion);
-        cardTargets.push(target);
+        cardTargets[i] = target;
         cardCurrents[i] = stepCardInertia(
           cardCurrents[i],
           target,
@@ -938,6 +941,11 @@ export default function TidewellStory() {
         const c = cardCurrents[i];
         const el = cardRefs.current[i];
         if (el) {
+          const behindCard = formingPile && pileLabels.some(
+            (front) => Math.hypot(front.x - c.x, front.y - c.y) < m.cw
+          );
+          if (formingPile && !behindCard && c.opacity > 0.05) pileLabels.push(c);
+          el.classList.toggle('is-behind-card', behindCard);
           if (c.opacity <= 0.002) {
             el.style.opacity = '0';
             el.style.visibility = 'hidden';
