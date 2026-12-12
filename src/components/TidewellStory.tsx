@@ -364,6 +364,7 @@ export default function TidewellStory() {
     smoothedScrollRef.current = window.scrollY;
 
     let skyDisp = 0;
+    let pileLabelsActive = false;
     let processTriggered = false;
     let processStartSec = 0;
     let skyWordsTriggered = false;
@@ -922,7 +923,10 @@ export default function TidewellStory() {
       snapCardsRef.current = false;
       const immediateCards = reducedMotion || p <= 0.004 || snapNow;
       const ptrInfluence = reducedMotion || m.mob ? 0 : 1 - clamp(skyDisp * 2, 0, 1);
-      const formingPile = m.W <= 600 && p > 0.21 && p < 0.41;
+      const inPileRange = m.W <= 600 && p > 0.21 && p < 0.41;
+      // Inertia keeps the cards stacked for a while after the scroll leaves the
+      // range, so the label check stays on until they have settled.
+      const formingPile = inPileRange || pileLabelsActive;
       const pileLabels: CardPose[] = [];
       // Later cards paint in front, so their labels get the available space first.
       for (let i = cardCurrents.length - 1; i >= 0; i--) {
@@ -967,6 +971,11 @@ export default function TidewellStory() {
           }
         }
       }
+
+      pileLabelsActive =
+        m.W <= 600 &&
+        (inPileRange ||
+          (pileLabelsActive && !areCardsSettled(cardCurrents, cardTargets)));
 
       if (cardsContainerRef.current) {
         cardsContainerRef.current.style.pointerEvents =
