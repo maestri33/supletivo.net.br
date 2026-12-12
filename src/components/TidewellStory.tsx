@@ -1178,7 +1178,7 @@ export default function TidewellStory() {
           ref={logoRef}
           href="#top"
           className="tw-logo"
-          aria-label="Supletivo Brasil — início"
+          aria-label="Supletivo Brasil, início"
           onClick={(e) => {
             e.preventDefault();
             jumpToTarget('top');
@@ -1452,7 +1452,7 @@ export default function TidewellStory() {
                   }}
                   type="button"
                   className="tw-card"
-                  aria-label={`${card.title} — clique para ver detalhes`}
+                  aria-label={`${card.title}: clique para ver detalhes`}
                   title={card.title}
                   onClick={() => openExplorerCard(card.index)}
                   style={{

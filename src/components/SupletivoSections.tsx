@@ -1037,7 +1037,7 @@ export function SupletivoConversionSections({
                 Sem letra miúda.
               </h2>
               <p className="ed-lead">
-                Respostas diretas sobre validade nacional, prova presencial, prazos e garantia legal — exatamente como deve ser.
+                Respostas diretas sobre validade nacional, prova presencial, prazos e garantia legal, exatamente como deve ser.
               </p>
               <button
                 type="button"
@@ -1229,7 +1229,7 @@ export function SupletivoConversionSections({
 
           <div className="ed-footer-legal">
             <span>
-              © 2025 Supletivo Brasil · Conclusão do Ensino Médio e do Ensino Fundamental amparada pela Lei Federal nº 9.394/96 (LDB, Art. 37 e 38), com certificação emitida por instituição parceira credenciada pelo CEE mediante prova presencial oficial e publicação em Diário Oficial.
+              © {__BUILD_YEAR__} Supletivo Brasil · Conclusão do Ensino Médio e do Ensino Fundamental amparada pela Lei Federal nº 9.394/96 (LDB, Art. 37 e 38), com certificação emitida por instituição parceira credenciada pelo CEE mediante prova presencial oficial e publicação em Diário Oficial.
             </span>
             <span>
               Garantia legal de 7 dias (Art. 49 CDC) · LGPD Lei nº 13.709/18

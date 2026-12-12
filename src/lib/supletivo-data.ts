@@ -260,7 +260,7 @@ export const STORY_CARDS: readonly StoryCardItem[] = [
     title: 'Seu nome no Diário Oficial',
     subtitle: 'Conferência pública e autenticidade incontestável',
     summary:
-      'Todo certificado emitido pela instituição parceira credenciada pelo CEE recebe registro público consultável — segurança real para apresentar em qualquer lugar.',
+      'Todo certificado emitido pela instituição parceira credenciada pelo CEE recebe registro público consultável: segurança real para apresentar em qualquer lugar.',
     metricLabel: 'Registro',
     metricValue: 'CEE + Diário Oficial',
     detailPoints: [
@@ -548,12 +548,12 @@ export function evaluateEligibility(bracket: AgeBracket): EligibilityResult {
       bracket,
       eligible: true,
       badge: 'Apto para Ensino Médio e Fundamental',
-      headline: 'Sim — a lei já garante seu direito de concluir o Ensino Médio.',
+      headline: 'Sim, a lei já garante seu direito de concluir o Ensino Médio.',
       explanation:
         'Com 18 anos completos ou mais, você cumpre integralmente a exigência da Lei Federal nº 9.394/96 (LDB) para retomar e concluir o Ensino Médio pelo supletivo, com preparação a distância no seu ritmo e avaliação presencial oficial.',
       recommendedStage: 'medio',
       ctaLabel: 'Iniciar minha retomada no Ensino Médio',
-      legalNote: 'Base legal: LDB Art. 38, §1º, inciso II — idade mínima de 18 anos para o Ensino Médio.',
+      legalNote: 'Base legal: LDB Art. 38, §1º, inciso II. Idade mínima de 18 anos para o Ensino Médio.',
     };
   }
   if (bracket === '15to17') {
@@ -566,7 +566,7 @@ export function evaluateEligibility(bracket: AgeBracket): EligibilityResult {
         'Entre 15 e 17 anos completos, a legislação brasileira já autoriza a conclusão do Ensino Fundamental pelo supletivo com prova presencial oficial. Para o Ensino Médio, a lei exige aguardar completar 18 anos.',
       recommendedStage: 'fundamental',
       ctaLabel: 'Iniciar matrícula no Ensino Fundamental',
-      legalNote: 'Base legal: LDB Art. 38, §1º, inciso I — idade mínima de 15 anos para o Ensino Fundamental.',
+      legalNote: 'Base legal: LDB Art. 38, §1º, inciso I. Idade mínima de 15 anos para o Ensino Fundamental.',
     };
   }
   return {
