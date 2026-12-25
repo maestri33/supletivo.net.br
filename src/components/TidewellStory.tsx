@@ -77,6 +77,14 @@ const CHAPTERS: readonly { id: string; label: string; target: NavTarget }[] = [
 
 const SKY_WORD_DELAYS = [0, 0.1, 0.22, 0.4, 0.52, 0.64, 0.76] as const;
 
+// These links look like buttons, so Space activates them as it does a button,
+// and the page does not scroll.
+function activateOnSpace(e: React.KeyboardEvent<HTMLAnchorElement>) {
+  if (e.key !== ' ') return;
+  e.preventDefault();
+  if (!e.repeat) e.currentTarget.click();
+}
+
 function ManifestoWord({ text, grey }: { text: string; grey?: boolean }) {
   return (
     <span
@@ -1218,14 +1226,18 @@ export default function TidewellStory() {
           ))}
         </ul>
 
-        <button
-          type="button"
+        <a
+          href="#matricula"
           className="tw-nav-cta"
-          onClick={() => setEnrollOpen(true)}
+          onClick={(e) => {
+            e.preventDefault();
+            setEnrollOpen(true);
+          }}
+          onKeyDown={activateOnSpace}
         >
           <span>Quero meu diploma</span>
           <ArrowIcon />
-        </button>
+        </a>
 
         <div className="sb-scroll-track" aria-hidden="true">
           <div ref={progressBarRef} className="sb-scroll-progress" />
@@ -1306,17 +1318,22 @@ export default function TidewellStory() {
                     e.preventDefault();
                     setEnrollOpen(true);
                   }}
+                  onKeyDown={activateOnSpace}
                 >
                   <span>Quero meu diploma</span>
                   <ArrowIcon />
                 </a>
-                <button
-                  type="button"
+                <a
+                  href="#requisitos"
                   className="sb-hero-secondary-link"
-                  onClick={() => jumpToTarget('requisitos')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    jumpToTarget('requisitos');
+                  }}
+                  onKeyDown={activateOnSpace}
                 >
                   Ver se tenho direito
-                </button>
+                </a>
               </div>
               <div className="sb-hero-credentials" aria-label="Garantias institucionais">
                 <span>

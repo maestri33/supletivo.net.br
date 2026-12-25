@@ -223,6 +223,7 @@ body.dark-nav .sb-scroll-progress {
   font-family: inherit;
   font-size: max(13px, calc(14 * var(--n)));
   font-weight: 600;
+  text-decoration: none;
   border: none;
   cursor: pointer;
   white-space: nowrap;
@@ -595,6 +596,9 @@ body.dark-nav .tw-chapter-label {
 }
 
 .sb-hero-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 46px;
   padding: 0 18px;
   border-radius: 11px;
@@ -604,6 +608,7 @@ body.dark-nav .tw-chapter-label {
   font-family: inherit;
   font-size: 14.5px;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
@@ -3621,14 +3626,45 @@ body.dark-nav .tw-chapter-label {
   .tw-manifesto-stage {
     position: relative;
     height: auto;
-    overflow-x: auto;
+    overflow: visible;
   }
 
+  /* Nothing moves the manifesto sideways here, so it wraps to the width of
+     the screen and every sentence and label stays in view. */
   .tw-track {
     position: relative;
     top: auto;
     transform: none !important;
+    flex-wrap: wrap;
+    width: 100%;
     padding: 72px 24px;
+    white-space: normal;
+  }
+
+  /* The second label hangs below the intro. The margin keeps it off the next
+     row. */
+  .tw-m-intro {
+    max-width: 100%;
+    margin-bottom: calc(var(--mfs) * 0.4);
+  }
+
+  .tw-m-intro-row {
+    flex-wrap: wrap;
+  }
+
+  /* Letters are separate boxes for the reveal. As plain inline text they
+     break only at the spaces. */
+  .tw-m-word {
+    display: block;
+    white-space: normal;
+  }
+
+  .tw-m-char {
+    display: inline;
+  }
+
+  .tw-track-spacer {
+    display: none;
   }
 
   .tw-m-char,
