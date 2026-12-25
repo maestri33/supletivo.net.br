@@ -1,9 +1,9 @@
-// This postbuild check fails the build if dist has no HTML or the single CSP header is outside the /* rule.
-// It checks hashes for executable inline scripts and <style> blocks, and rejects inline handlers and javascript: URLs.
-// It also rejects *, 'unsafe-inline' and scheme-only sources in script-src and script-src-elem.
+// Postbuild requires HTML in dist and one CSP header under /* with unique directives. It rejects *, 'unsafe-inline' and scheme-only sources in script-src and script-src-elem.
+// It fails the build on missing hashes for executable inline scripts or <style> blocks, inline event handlers and javascript: URLs, including srcset candidates.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { parse } from 'parse5';
 
 const DIST = 'dist';
 const HEADERS_FILE = 'public/_headers';
@@ -32,7 +32,10 @@ let rule;
 for (const rawLine of readFileSync(HEADERS_FILE, 'utf8').split('\n')) {
   const line = rawLine.trim();
   if (!line || line.startsWith('#')) continue;
-  if (!/^[ \t]/.test(rawLine)) rule = line;
+  if (/^(?:\/|\S+:\/\/)/.test(line)) {
+    rule = line;
+    continue;
+  }
   const name = POLICY_HEADERS.find((header) => line.toLowerCase().startsWith(`${header.toLowerCase()}:`));
   if (name) policyLines.push({ name, value: line.slice(name.length + 1), rule });
 }
@@ -43,12 +46,15 @@ if (policyLines.length !== 1) {
   );
 }
 const [{ name: mode, value: policy }] = policyLines;
-if (policyLines[0].rule !== '/*') fail(`${mode} in ${HEADERS_FILE} must be inside the /* rule.`);
+if (policyLines[0].rule !== '/*') fail(`${mode} in ${HEADERS_FILE} must be inside the /* rule. Move it under the /* line.`);
 
 const directives = new Map();
 for (const part of policy.split(';')) {
   const [directive, ...tokens] = part.trim().split(/\s+/);
-  if (directive) directives.set(directive.toLowerCase(), tokens);
+  if (!directive) continue;
+  const name = directive.toLowerCase();
+  if (directives.has(name)) fail(`${mode} in ${HEADERS_FILE} repeats ${name}. Keep one copy of the directive.`);
+  directives.set(name, tokens);
 }
 
 // The directive that governs each kind of block, as the browser picks it: the specific one, then the broader one.
@@ -69,62 +75,69 @@ for (const name of ['script-src-elem', 'script-src']) {
   }
 }
 
-const ATTRIBUTES = String.raw`((?:"[^"]*"|'[^']*'|[^'">])*)`;
-const attributeNames = (attrs) => {
-  const names = new Map();
-  for (const match of attrs.matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) {
-    names.set(match[1].toLowerCase(), match[2] ?? match[3] ?? match[4] ?? '');
-  }
-  return names;
-};
+function* elements(node) {
+  if (node.tagName) yield node;
+  for (const child of node.content?.childNodes ?? node.childNodes ?? []) yield* elements(child);
+}
 
-const blocks = [
-  { name: 'script', re: new RegExp(String.raw`<script\b${ATTRIBUTES}>([\s\S]*?)</script\s*>`, 'gi'), directive: scriptDirective },
-  { name: 'style', re: new RegExp(String.raw`<style\b${ATTRIBUTES}>([\s\S]*?)</style\s*>`, 'gi'), directive: styleDirective },
-];
-// JSON data blocks (type="application/json" or "application/ld+json") do not execute and script-src does not govern them.
 const dataBlock = /^application\/(ld\+)?json$/i;
+const urlAttributes = new Set(['href', 'xlink:href', 'src', 'action', 'formaction', 'poster', 'cite', 'background']);
+const isJavascriptUrl = (url) => /^[\u0000-\u0020]*javascript:/i.test(url.replace(/[\t\n\r]/g, ''));
 
-const urlAttributes = new Set(['href', 'xlink:href', 'src', 'action', 'formaction', 'data', 'poster', 'cite', 'background']);
-function isJavascriptUrl(value) {
-  // Decode the character references that can occur in an ASCII scheme before checking its prefix.
-  const decoded = value.replace(/&#(?:x([\da-f]+)|(\d+));?|&(colon|Tab|NewLine);/gi, (ref, hex, decimal, name) => {
-    if (name) return { colon: ':', Tab: '\t', NewLine: '\n' }[name] ?? ref;
-    const code = hex ? parseInt(hex, 16) : Number(decimal);
-    return code <= 127 ? String.fromCharCode(code) : ref;
-  });
-  return /^[\u0000-\u0020]*javascript:/i.test(decoded.replace(/[\t\n\r]/g, ''));
+function* srcsetUrls(input) {
+  const space = /[\t\n\f\r ]/;
+  let pos = 0;
+  while (pos < input.length) {
+    while (pos < input.length && (space.test(input[pos]) || input[pos] === ',')) pos++;
+    const start = pos;
+    while (pos < input.length && !space.test(input[pos])) pos++;
+    const url = input.slice(start, pos);
+    if (!url) break;
+    yield url.replace(/,+$/, '');
+    if (url.endsWith(',')) continue;
+
+    // A comma separates descriptors from the next candidate unless it is inside parentheses.
+    let inParens = false;
+    while (pos < input.length) {
+      const char = input[pos++];
+      if (char === '(') inParens = true;
+      if (char === ')') inParens = false;
+      if (char === ',' && !inParens) break;
+    }
+  }
 }
 
 const files = htmlFiles(DIST);
-if (!files.length) fail(`${DIST}/ contains no HTML files. Run \`astro build\` first.`);
+if (!files.length) fail(`${DIST}/ contains no HTML files. Run \`astro build\` again and check its output.`);
 const problems = [];
 for (const file of files) {
-  const html = readFileSync(file, 'utf8');
-  for (const { name, re, directive } of blocks) {
-    for (const [, attrs, body] of html.matchAll(re)) {
-      const attributes = attributeNames(attrs);
-      if (name === 'script' && (attributes.has('src') || dataBlock.test((attributes.get('type') ?? '').trim()))) continue;
-      const hash = sha256(body);
-      if (!directive.tokens.includes(hash)) {
-        problems.push(`${file}: inline ${name} ${hash} is missing. Add the hash to ${directive.name} in ${HEADERS_FILE}.`);
+  const document = parse(readFileSync(file, 'utf8'), { sourceCodeLocationInfo: true });
+  for (const element of elements(document)) {
+    const { tagName: tag, attrs } = element;
+    const where = `${file}:${element.sourceCodeLocation?.startLine ?? 1}`;
+    for (const { name, prefix, value } of attrs) {
+      const attribute = prefix ? `${prefix}:${name}` : name;
+      if (/^on[a-z]+$/.test(attribute)) problems.push(`${where}: <${tag}> has the inline event handler ${attribute}. Remove it from the markup.`);
+      const isSrcset = attribute === 'srcset' && (tag === 'img' || tag === 'source');
+      const isUrl = urlAttributes.has(attribute) || (tag === 'object' && attribute === 'data');
+      if ((isUrl && isJavascriptUrl(value)) || (isSrcset && [...srcsetUrls(value)].some(isJavascriptUrl))) {
+        problems.push(`${where}: <${tag}> has a javascript: URL in ${attribute}. Remove it from the markup.`);
       }
     }
-  }
-  // Keep the opening tags and their attributes, but skip comments and raw text.
-  const markup = html.replace(new RegExp(String.raw`<!--[\s\S]*?-->|(<(script|style|textarea|title)\b${ATTRIBUTES}>)[\s\S]*?<\/\2\s*>`, 'gi'), '$1');
-  for (const [, tag, attrs] of markup.matchAll(new RegExp(String.raw`<([a-zA-Z][^\s>/]*)${ATTRIBUTES}>`, 'g'))) {
-    for (const [attribute, value] of attributeNames(attrs)) {
-      if (/^on[a-z]+$/.test(attribute)) problems.push(`${file}: <${tag}> has the inline event handler ${attribute}. Remove it from the markup.`);
-      if (urlAttributes.has(attribute) && isJavascriptUrl(value)) {
-        problems.push(`${file}: <${tag}> has a javascript: URL in ${attribute}. Remove it from the markup.`);
-      }
+
+    if (tag !== 'style' && tag !== 'script') continue;
+    if (tag === 'script' && attrs.some(({ name, value }) => name === 'src' || (name === 'type' && dataBlock.test(value.trim())))) continue;
+    const directive = tag === 'script' ? scriptDirective : styleDirective;
+    const body = element.childNodes.filter((node) => node.nodeName === '#text').map((node) => node.value).join('');
+    const hash = sha256(body);
+    if (!directive.tokens.includes(hash)) {
+      problems.push(`${where}: inline ${tag} ${hash} is missing. Add the hash to ${directive.name} in ${HEADERS_FILE}.`);
     }
   }
 }
 
 if (problems.length > 0) {
-  console.error(`check-headers: the ${mode} of ${HEADERS_FILE} does not cover the built pages.`);
+  console.error(`check-headers: CSP or markup checks failed for pages in ${DIST}.`);
   for (const line of problems) console.error(`  ${line}`);
   process.exit(1);
 }
