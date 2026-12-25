@@ -57,8 +57,13 @@ jobs:
         env:
           REQUIRE_MAIN_HEAD: ${{ inputs.require_main_head }}
         run: |
-          prod_name=supletivo-net-br
-          prod_origin=https://supletivo.net.br
+          # The production name and origin come from wrangler.jsonc, the file that decides what gets deployed.
+          prod_name=$(jq -r '.name' wrangler.jsonc)
+          prod_origin="https://$(jq -r '.routes[0].zone_name' wrangler.jsonc)"
+          if [[ -z "$prod_name" || "$prod_name" == null || "$prod_origin" == "https://null" ]]; then
+            echo "::error::Not published. wrangler.jsonc has no Worker name or route zone."
+            exit 1
+          fi
           if [[ "$WORKER_NAME" == "$prod_name" && "$ORIGIN" == "$prod_origin" ]]; then
             if [[ "$REQUIRE_MAIN_HEAD" != true ]]; then
               echo "::error::Not published. The production Worker cannot skip the newer-commit check."
@@ -71,12 +76,16 @@ jobs:
             echo "::error::Not published. The Worker name and the origin must both be production or both be a test copy."
             exit 1
           fi
-          if [[ ! "$WORKER_NAME" =~ ^[a-z0-9][a-z0-9-]{0,62}$ ]]; then
-            echo "::error::Not published. The test Worker name must use lowercase letters, digits and dashes."
+          # A test copy is named <production name>-test or <production name>-test-<suffix>. No other Worker of the account qualifies.
+          name_pattern="^${prod_name}-test(-[a-z0-9-]*)?\$"
+          if [[ ! "$WORKER_NAME" =~ $name_pattern || ${#WORKER_NAME} -gt 63 ]]; then
+            echo "::error::Not published. A test Worker must be named ${prod_name}-test or ${prod_name}-test-<suffix> (lowercase letters, digits, dashes)."
             exit 1
           fi
-          if [[ ! "$ORIGIN" =~ ^https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$ ]]; then
-            echo "::error::Not published. A test copy must be verified at https://<worker>.<subdomain>.workers.dev."
+          # The first label of the origin must be the Worker itself: https://<worker>.<subdomain>.workers.dev
+          origin_pattern='^https://([a-z0-9-]+)\.[a-z0-9-]+\.workers\.dev$'
+          if [[ ! "$ORIGIN" =~ $origin_pattern || "${BASH_REMATCH[1]}" != "$WORKER_NAME" ]]; then
+            echo "::error::Not published. A test copy must be verified at https://$WORKER_NAME.<subdomain>.workers.dev."
             exit 1
           fi
           # The test copy never inherits the production route: it is served from workers.dev only.

@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       worker_name:
-        description: Name of the test Worker. Must not be supletivo-net-br.
+        description: Name of the test Worker, supletivo-net-br-test or supletivo-net-br-test-<suffix>. Any other name is refused.
         type: string
         required: true
       origin:
-        description: Public address of the test Worker, https://<worker>.<subdomain>.workers.dev
+        description: Public address of the test Worker. Its first label must be the Worker name, https://<worker>.<subdomain>.workers.dev
         type: string
         required: true
       break_build:
@@ -42,6 +42,12 @@ jobs:
       - name: Remove /termos/ from the build
         if: inputs.break_build
         run: rm -r dist/termos
+
+      # Both runs build the same commit, so this file tells them apart: curl <origin>/test-variant.txt
+      - name: Mark the build as good or broken
+        env:
+          VARIANT: ${{ inputs.break_build && 'broken' || 'good' }}
+        run: echo "$VARIANT" > dist/test-variant.txt
 
       - uses: actions/upload-artifact@v4
         with:
