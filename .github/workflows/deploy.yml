@@ -2,9 +2,22 @@ name: Deploy supletivo.net.br
 
 on:
   workflow_call:
+    inputs:
+      worker_name:
+        description: Worker to publish. The default is production; any other name is a test copy.
+        type: string
+        default: supletivo-net-br
+      origin:
+        description: Public origin to verify. A test copy must use its https://<worker>.<subdomain>.workers.dev address.
+        type: string
+        default: https://supletivo.net.br
+      require_main_head:
+        description: Refuse to publish when a newer commit is on main. Only a test copy may turn this off.
+        type: boolean
+        default: true
     secrets:
       CLOUDFLARE_API_TOKEN:
-        required: true
+        required: false
       CLOUDFLARE_ACCOUNT_ID:
         required: false
 
@@ -15,15 +28,18 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     concurrency:
-      group: supletivo-apex-production
+      group: supletivo-deploy-${{ inputs.worker_name }}
       cancel-in-progress: false
+    env:
+      WORKER_NAME: ${{ inputs.worker_name }}
+      ORIGIN: ${{ inputs.origin }}
     steps:
       - name: Require the deployment token
         env:
           DEPLOY_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [[ -z "$DEPLOY_TOKEN" ]]; then
-            echo "::error::Not published. Configure CLOUDFLARE_API_TOKEN and rerun the job."
+            echo "::error::Not published. Configure CLOUDFLARE_API_TOKEN (Settings → Secrets and variables → Actions) and rerun the job."
             exit 1
           fi
 
@@ -36,6 +52,37 @@ jobs:
         with:
           node-version: 22
 
+      - name: Resolve the deployment target
+        id: target
+        env:
+          REQUIRE_MAIN_HEAD: ${{ inputs.require_main_head }}
+        run: |
+          prod_name=supletivo-net-br
+          prod_origin=https://supletivo.net.br
+          if [[ "$WORKER_NAME" == "$prod_name" && "$ORIGIN" == "$prod_origin" ]]; then
+            if [[ "$REQUIRE_MAIN_HEAD" != true ]]; then
+              echo "::error::Not published. The production Worker cannot skip the newer-commit check."
+              exit 1
+            fi
+            echo "command=deploy --message $GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$WORKER_NAME" == "$prod_name" || "$ORIGIN" == "$prod_origin" ]]; then
+            echo "::error::Not published. The Worker name and the origin must both be production or both be a test copy."
+            exit 1
+          fi
+          if [[ ! "$WORKER_NAME" =~ ^[a-z0-9][a-z0-9-]{0,62}$ ]]; then
+            echo "::error::Not published. The test Worker name must use lowercase letters, digits and dashes."
+            exit 1
+          fi
+          if [[ ! "$ORIGIN" =~ ^https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$ ]]; then
+            echo "::error::Not published. A test copy must be verified at https://<worker>.<subdomain>.workers.dev."
+            exit 1
+          fi
+          # The test copy never inherits the production route: it is served from workers.dev only.
+          jq --arg name "$WORKER_NAME" 'del(.routes) | .name = $name | .workers_dev = true' wrangler.jsonc > wrangler.test.jsonc
+          echo "command=deploy --config wrangler.test.jsonc --message $GITHUB_SHA" >> "$GITHUB_OUTPUT"
+
       - name: Download the build from this CI run
         uses: actions/download-artifact@v4
         with:
@@ -45,13 +92,38 @@ jobs:
       - name: Verify the artifact and the current main revision
         env:
           GH_TOKEN: ${{ github.token }}
+          REQUIRE_MAIN_HEAD: ${{ inputs.require_main_head }}
         run: |
-          jq -e --arg sha "$GITHUB_SHA" '.commit == $sha' dist/version.json
-          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-          if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
-            echo "::error::Not published. A newer commit is on main."
+          if ! jq -e --arg sha "$GITHUB_SHA" '.commit == $sha' dist/version.json > /dev/null; then
+            echo "::error::Not published. dist/version.json does not report commit $GITHUB_SHA."
             exit 1
           fi
+          if [[ "$REQUIRE_MAIN_HEAD" == true ]]; then
+            main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+            if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
+              echo "::error::Not published. A newer commit is on main."
+              exit 1
+            fi
+          fi
+
+      - name: Record the live version before publishing
+        id: before
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'e0814c592e43284a2f6f9984bef32631' }}
+        run: |
+          commit=$(node scripts/live-commit.mjs "$ORIGIN" || echo unknown)
+          version_id=
+          if status=$(npx --yes wrangler@4 deployments status --name "$WORKER_NAME" --json 2> /dev/null) \
+            && [[ "$(jq '.versions | length' <<< "$status")" == 1 ]]; then
+            version_id=$(jq -r '.versions[0].version_id' <<< "$status")
+          fi
+          if [[ -z "$version_id" ]]; then
+            echo "::warning::No single live version of $WORKER_NAME was found. If verification fails, there is nothing to roll back to automatically."
+          fi
+          echo "version_id=$version_id" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "Live before publishing: version '${version_id:-none}', build $commit"
 
       - name: Publish the verified build
         uses: cloudflare/wrangler-action@v3
@@ -59,13 +131,52 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'e0814c592e43284a2f6f9984bef32631' }}
           wranglerVersion: '4'
-          command: deploy
+          command: ${{ steps.target.outputs.command }}
 
+      # Roll back only when this step fails twice: two full passes, 60 seconds apart, each trying
+      # 5 times 10 seconds apart. A network or CDN problem that clears within about two minutes
+      # does not revert a good build. A bad build stays live about two minutes longer.
       - name: Verify the public commit and routes
+        id: verify
         run: |
-          for attempt in 1 2 3 4 5; do
-            if node scripts/verify-publication.mjs "$GITHUB_SHA"; then exit 0; fi
-            if [[ "$attempt" != 5 ]]; then sleep 10; fi
-          done
-          echo "::error::Published, but the apex did not pass verification."
+          echo "Verifying $ORIGIN for commit $GITHUB_SHA"
+          pass() {
+            for attempt in 1 2 3 4 5; do
+              if node scripts/verify-publication.mjs "$GITHUB_SHA" "$ORIGIN"; then return 0; fi
+              if [[ "$attempt" != 5 ]]; then sleep 10; fi
+            done
+            return 1
+          }
+          if pass; then exit 0; fi
+          echo "::warning::The first verification pass failed. Waiting 60 seconds for a second pass before any rollback."
+          sleep 60
+          if pass; then
+            echo "::warning::The second verification pass succeeded. The build was kept."
+            exit 0
+          fi
+          echo "::error::Published, but $ORIGIN failed verification in two passes. Rolling back. See docs/rollback.md."
           exit 1
+
+      - name: Roll back to the version that was live before
+        id: rollback
+        if: failure() && steps.verify.conclusion == 'failure'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'e0814c592e43284a2f6f9984bef32631' }}
+          PREVIOUS_VERSION_ID: ${{ steps.before.outputs.version_id }}
+        run: |
+          if [[ -z "$PREVIOUS_VERSION_ID" ]]; then
+            echo "::error::Verification failed and no earlier version of $WORKER_NAME was recorded. Roll back by hand: docs/rollback.md."
+            exit 1
+          fi
+          npx --yes wrangler@4 rollback "$PREVIOUS_VERSION_ID" --name "$WORKER_NAME" --yes \
+            --message "Automatic rollback: verification failed for run $GITHUB_RUN_ID, commit $GITHUB_SHA"
+
+      - name: Confirm the rollback took effect
+        if: failure() && steps.rollback.conclusion == 'success'
+        shell: bash
+        env:
+          PREVIOUS_COMMIT: ${{ steps.before.outputs.commit }}
+        run: |
+          node scripts/confirm-rollback.mjs "$ORIGIN" "$GITHUB_SHA" "$PREVIOUS_COMMIT" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "This run stays red on purpose: the new build did not pass verification." | tee -a "$GITHUB_STEP_SUMMARY"
