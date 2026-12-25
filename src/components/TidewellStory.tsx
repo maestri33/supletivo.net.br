@@ -49,9 +49,7 @@ import {
 
 const PLANE_SPRITE = computeSpriteStyle(SPRITE_CROPS.plane);
 
-// The story cards that are on the first screen. Only their photos load at once
-// and with high priority: on a fast connection any of them can be the largest
-// picture of the first screen.
+// Cards that fly in during the intro animation: their photos load at once, with high priority.
 const HERO_CARD_INDEXES: readonly number[] = HERO_CARD_ORDER;
 
 type NavTarget =

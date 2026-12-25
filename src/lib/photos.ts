@@ -35,7 +35,7 @@ export const SEAL_PHOTO: PhotoSource = {
   height: 256,
 };
 
-// The sky always covers an area larger than the file, so it has one size.
+// In practice the sky is drawn larger than the file, so it has one size.
 export const SKY_PHOTO = {
   src: '/images/dawn-sky.webp',
   width: 1376,
@@ -48,14 +48,12 @@ const PHONE = '(max-width: 819.98px) and (max-aspect-ratio: 11/10)';
 // The sections below the story change to one column at this width.
 const WIDE = '(min-width: 960.02px)';
 
-// How wide each photo is drawn, so the browser can pick the smallest file
-// that is sharp enough. These follow the layout rules in globals.css.
-// The seal is small at rest, but the zoom into the diploma enlarges it before
-// it leaves the screen, so its entry is the width it reaches in that zoom.
+// How wide each photo is drawn, so the browser can pick the smallest file that is sharp enough.
 export const PHOTO_SIZES = {
   storyCard: `${PHONE} 29vw, 14.2vw`,
   processChip: `(max-width: 480px) 8.2vw, ${PHONE} 38px, 3.4vw`,
   manifestoChip: `${PHONE} 10.5vw, 5.1vw`,
+  // Sized for the zoom into the diploma, where the seal is wider than at rest.
   seal: `${PHONE} 40vw, 12.5vw`,
   declaration: `${WIDE} 160px, calc(100vw - 66px)`,
   stepCanvas: `(min-width: 1280px) 501px, ${WIDE} 39vw, calc(100vw - 36px)`,

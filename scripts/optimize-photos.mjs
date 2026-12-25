@@ -1,12 +1,5 @@
-// Builds the WebP files the home page serves from the master JPEGs in
-// public/images. Run it by hand after a master changes:
-//
-//   node scripts/optimize-photos.mjs
-//
-// The masters stay untouched. Each grid master is a 2 x 2 sheet of photos, and
-// every photo is cut out along the sheet's own cell lines, so the crop is the
-// one the page already showed. The widths below must match src/lib/photos.ts.
-// sharp is installed with Astro, so there is no extra dependency.
+// Builds the WebP files in public/images from the master JPEGs.
+// Run by hand after a master changes: node scripts/optimize-photos.mjs
 import { mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

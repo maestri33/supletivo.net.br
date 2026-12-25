@@ -756,9 +756,7 @@ body.dark-nav .tw-chapter-label {
   color: var(--muted);
 }
 
-/* Photos are real images, so the browser picks a file size for each one and
-   loads the ones further down the page only when they come near. An image
-   fills its frame exactly as the sheet did as a background at 200% by 200%. */
+/* Real images: the browser picks the file size and loads lower photos only when they come near. */
 .sb-photo {
   position: absolute;
   inset: 0;

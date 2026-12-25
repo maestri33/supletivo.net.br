@@ -7,17 +7,11 @@ interface TilePhotoProps {
   row: 0 | 1;
   // One of PHOTO_SIZES.
   sizes: string;
-  // Only for photos on the first screen. Every other photo waits until it is
-  // near the screen.
   eager?: boolean;
-  // Only for a photo that can be the largest picture on the first screen.
-  // The browser fetches it ahead of the other photos.
   priority?: boolean;
 }
 
-// Fills its parent with one photo. The parent keeps the label, the shape and
-// the size. The image stretches to the parent box, as the sheet did when it
-// was a background at 200% by 200%.
+// Fills its parent. The parent keeps the label, the shape and the size.
 export function TilePhoto({
   sheet,
   col,
