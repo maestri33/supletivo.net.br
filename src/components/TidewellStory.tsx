@@ -4,12 +4,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Award, ChevronDown, Scale, ShieldCheck } from 'lucide-react';
 import {
   HEADLINE_TEXT,
+  HERO_CARD_ORDER,
   PIXEL_ICONS,
   SPRITE_CROPS,
   STORY_CARDS,
   SUPLETIVO_ASSETS,
 } from '../lib/supletivo-data';
 import { cardOfferLabel, usePricing } from '../lib/pricing';
+import { PHOTO_SIZES, SEAL_PHOTO, SKY_PHOTO } from '../lib/photos';
 import {
   areCardsSettled,
   clamp,
@@ -32,6 +34,7 @@ import {
   type CardPose,
   type ViewportMetrics,
 } from '../lib/tidewell-math';
+import { TilePhoto } from './Photo';
 import {
   ArrowIcon,
   PixelIconSvg,
@@ -45,6 +48,11 @@ import {
 } from './SupletivoSections';
 
 const PLANE_SPRITE = computeSpriteStyle(SPRITE_CROPS.plane);
+
+// The story cards that are on the first screen. Only their photos load at once
+// and with high priority: on a fast connection any of them can be the largest
+// picture of the first screen.
+const HERO_CARD_INDEXES: readonly number[] = HERO_CARD_ORDER;
 
 type NavTarget =
   | 'top'
@@ -157,11 +165,11 @@ function ManifestoPhotoChip({
       style={
         {
           '--rot': `${rotDeg}deg`,
-          backgroundImage: `url("${url}")`,
-          backgroundPosition: `${col * 100}% ${row * 100}%`,
         } as React.CSSProperties
       }
-    />
+    >
+      <TilePhoto sheet={url} col={col} row={row} sizes={PHOTO_SIZES.manifestoChip} />
+    </span>
   );
 }
 
@@ -1401,10 +1409,14 @@ export default function TidewellStory() {
                     }}
                     className="tw-pw tw-chip"
                     aria-hidden="true"
-                    style={{
-                      backgroundImage: `url("${SUPLETIVO_ASSETS.gridA}")`,
-                    }}
-                  />{' '}
+                  >
+                    <TilePhoto
+                      sheet={SUPLETIVO_ASSETS.gridA}
+                      col={0}
+                      row={0}
+                      sizes={PHOTO_SIZES.processChip}
+                    />
+                  </span>{' '}
                   <span
                     ref={(el) => {
                       processWordRefs.current[3] = el;
@@ -1484,11 +1496,15 @@ export default function TidewellStory() {
                   aria-label={`${card.title}: clique para ver detalhes`}
                   title={card.title}
                   onClick={() => openExplorerCard(card.index)}
-                  style={{
-                    backgroundImage: `url("${card.url}")`,
-                    backgroundPosition: `${card.col * 100}% ${card.row * 100}%`,
-                  }}
                 >
+                  <TilePhoto
+                    sheet={card.url}
+                    col={card.col}
+                    row={card.row}
+                    sizes={PHOTO_SIZES.storyCard}
+                    eager={HERO_CARD_INDEXES.includes(card.index)}
+                    priority={HERO_CARD_INDEXES.includes(card.index)}
+                  />
                   <span className="tw-card-meta" aria-hidden="true">
                     <span className="tw-card-num">
                       {String(card.index + 1).padStart(2, '0')}
@@ -1501,13 +1517,18 @@ export default function TidewellStory() {
 
             {/* Act 3: Gated Dawn-Sky Window + Floating 3D Diploma Folio (z 6) */}
             <div ref={skyRef} className="tw-sky" data-testid="sky-panel">
-              <div
-                ref={skyPlateRef}
-                className="tw-sky-plate"
-                style={{
-                  backgroundImage: `url("${SUPLETIVO_ASSETS.dawnSky}")`,
-                }}
-              />
+              <div ref={skyPlateRef} className="tw-sky-plate">
+                <img
+                  className="sb-photo sb-photo-sky"
+                  src={SKY_PHOTO.src}
+                  width={SKY_PHOTO.width}
+                  height={SKY_PHOTO.height}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                />
+              </div>
               <div className="tw-sky-veil" aria-hidden="true" />
 
               <div className="tw-camera-anchor">
@@ -1553,7 +1574,17 @@ export default function TidewellStory() {
                     <div className="sb-folio-signatures">
                       <span className="sb-folio-rosette">
                         <span className="sb-folio-burst" />
-                        <img className="sb-folio-seal" src={SUPLETIVO_ASSETS.diplomaSeal} alt="" />
+                        <img
+                          className="sb-folio-seal"
+                          src={SEAL_PHOTO.src}
+                          srcSet={SEAL_PHOTO.srcSet}
+                          sizes={PHOTO_SIZES.seal}
+                          width={SEAL_PHOTO.width}
+                          height={SEAL_PHOTO.height}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                        />
                       </span>
                     </div>
                   </div>

@@ -756,6 +756,59 @@ body.dark-nav .tw-chapter-label {
   color: var(--muted);
 }
 
+/* Photos are real images, so the browser picks a file size for each one and
+   loads the ones further down the page only when they come near. An image
+   fills its frame exactly as the sheet did as a background at 200% by 200%. */
+.sb-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: fill;
+  border-radius: inherit;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sb-photo-sky {
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+.tw-chip,
+.sb-manifesto-photo,
+.ed-decl-photo,
+.sb-thumb-img {
+  position: relative;
+}
+
+/* This frame has a border, so the photo is cut at its inner edge. */
+.sb-manifesto-photo {
+  overflow: hidden;
+}
+
+.sb-manifesto-photo > .sb-photo {
+  border-radius: 0;
+}
+
+/* The light hairline inside these two frames is an inset shadow, which sits
+   under the photo. The same line is drawn on the photo. */
+.tw-chip > .sb-photo {
+  outline: 1px solid rgba(255, 255, 255, 0.5);
+  outline-offset: -1px;
+}
+
+.tw-card > .sb-photo {
+  outline: 1px solid rgba(255, 255, 255, 0.55);
+  outline-offset: -1px;
+}
+
+.tw-card:hover > .sb-photo {
+  outline: 1.5px solid rgba(255, 255, 255, 0.82);
+  outline-offset: -1.5px;
+}
+
 .tw-chip {
   display: inline-block;
   width: 1.05em;
