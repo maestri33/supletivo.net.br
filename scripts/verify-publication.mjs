@@ -10,13 +10,14 @@ async function check(path, status) {
     headers: { 'cache-control': 'no-cache' },
     signal: AbortSignal.timeout(10000),
   });
-  assert.equal(response.status, status, path + ' returned ' + response.status);
+  assert.equal(response.status, status, path + ' returned ' + response.status + ', expected ' + status);
   console.log(response.status, path);
   return response;
 }
 
 const version = await check('/version.json?commit=' + commit, 200);
-assert.equal((await version.json()).commit, commit, 'Public build commit mismatch');
+const live = (await version.json()).commit;
+assert.equal(live, commit, 'Public build commit mismatch: live ' + live + ', expected ' + commit);
 
 for (const path of [
   '/', '/ensino-fundamental/', '/terminar-ensino-medio/', '/eja-a-distancia/',

@@ -1,4 +1,4 @@
-name: CI — Lint & Build
+name: "CI: Check & Build"
 
 on:
   push:
