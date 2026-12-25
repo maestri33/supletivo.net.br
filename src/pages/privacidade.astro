@@ -21,33 +21,37 @@ import { LEGAL_LAST_UPDATED } from '../lib/legal';
       <em>utm_campaign</em>, <em>utm_content</em>, <em>utm_term</em>,
       <em>gclid</em> ou <em>fbclid</em>), o site lê esses valores. Eles não ficam guardados no
       seu navegador. Só são enviados junto com a sua pré-matrícula, no
-      momento em que você a envia;
+      momento em que você a envia.
     </li>
     <li>
       <strong>Dados de pré-matrícula:</strong> no formulário deste site você
-      informa WhatsApp, CPF e e-mail, e a nossa API consulta o seu nome pelo
-      CPF. Se essa consulta estiver indisponível, o formulário pede o seu
-      nome. Esses dados são usados exclusivamente para a sua inscrição,
-      emissão da certificação e comunicação sobre o curso.
+      informa WhatsApp, CPF e e-mail. A nossa API envia o CPF informado ao
+      serviço de consulta de CPF CPFHub, para encontrar o nome do cadastro.
+      Se essa consulta estiver indisponível, o formulário pede o seu nome.
+      Esses dados são usados para a sua inscrição, a emissão da certificação
+      e a comunicação sobre o curso.
     </li>
   </ul>
 
   <h2>3. Cookies, armazenamento local e serviços de terceiros</h2>
   <p>
     O código deste site não grava cookies nem usa o armazenamento local do
-    navegador.
+    navegador (as áreas onde um site guarda informações no seu aparelho).
   </p>
   <ul>
     <li>
       <strong>Fontes e imagens:</strong> as páginas carregam fontes do Google
       Fonts, e a página inicial carrega algumas imagens do serviço
-      images.higgs.ai. Esses serviços recebem o seu endereço IP quando a
-      página abre;
+      images.higgs.ai. Esses serviços recebem o seu endereço IP (o número que
+      identifica a sua conexão) quando a página abre.
     </li>
     <li>
       <strong>Medição de visitas:</strong> a Cloudflare, que hospeda o site,
       insere um script de medição (Web Analytics) nas páginas. Segundo a
-      documentação da Cloudflare, ele não coleta dados pessoais do visitante.
+      <a href="https://developers.cloudflare.com/web-analytics/data-metrics/core-web-vitals/">documentação
+      da Cloudflare</a>, esse script não usa cookies nem armazenamento local
+      para coletar as métricas e não identifica o visitante pelo endereço IP,
+      pelo tipo de navegador ou por outro dado.
     </li>
   </ul>
 
@@ -61,15 +65,17 @@ import { LEGAL_LAST_UPDATED } from '../lib/legal';
 
   <h2>5. Compartilhamento</h2>
   <p>
-    Os dados necessários à certificação são compartilhados exclusivamente com a escola
+    Os dados necessários à certificação são compartilhados com a escola
     parceira autorizada pelo Conselho Estadual de Educação (CEE) responsável pelo registro acadêmico e emissão do certificado oficial. Os
-    dados de pagamento são processados por provedores seguros de pagamento. Não
-    vendemos dados pessoais.
+    dados de pagamento são processados por provedores seguros de pagamento. O
+    CPF informado na pré-matrícula é enviado ao serviço de consulta de CPF
+    CPFHub. Os serviços citados na seção 3 recebem o seu endereço IP quando a
+    página abre. Não vendemos dados pessoais.
   </p>
 
   <h2>6. Seus direitos (LGPD)</h2>
   <p>
-    Você pode solicitar a qualquer momento: confirmação do tratamento, acesso,
+    Você pode solicitar a qualquer momento: confirmação do tratamento (saber se tratamos os seus dados), acesso,
     correção, anonimização (tirar a ligação dos dados com você), portabilidade
     (levar os dados para outro serviço) ou eliminação dos seus dados, além de
     revogar consentimentos. Para exercer esses direitos, fale com o nosso
