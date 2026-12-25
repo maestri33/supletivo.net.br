@@ -1,5 +1,6 @@
 ---
 import Layout from './Layout.astro';
+import SiteFooter from '../components/SiteFooter.astro';
 interface Props { heading: string; description: string; }
 const { heading, description } = Astro.props;
 ---
@@ -16,17 +17,19 @@ const { heading, description } = Astro.props;
       <slot />
     </article>
   </main>
+  <SiteFooter />
 </Layout>
 <style>
   header { border-bottom: 1px solid var(--line-strong); }
   .bar { max-width: 72rem; margin: auto; padding: 1.25rem 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
   .bar a, article :global(a) { color: var(--emerald); text-decoration: underline; text-underline-offset: 0.2em; }
+  .bar a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .bar .brand { font: 800 1.1rem var(--font-display); text-decoration: none; }
   main { max-width: 52rem; margin: auto; padding: clamp(2.5rem, 7vw, 6rem) 1.5rem; }
   h1 { font-size: clamp(2.25rem, 6vw, 4rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.045em; text-wrap: balance; }
   article { font-size: 1.0625rem; line-height: 1.7; }
-  article :global(h2) { margin-top: 2.25rem; color: var(--emerald); font-size: clamp(1.3rem, 3vw, 1.65rem); font-weight: 700; line-height: 1.3; }
-  article :global(p), article :global(ul), article :global(ol) { margin-top: 1rem; }
+  article :global(h2) { overflow-wrap: anywhere; margin-top: 2.25rem; color: var(--emerald); font-size: clamp(1.3rem, 3vw, 1.65rem); font-weight: 700; line-height: 1.3; }
+  article :global(p), article :global(ul), article :global(ol) { margin-top: 1rem; max-width: 70ch; }
   article :global(ul), article :global(ol) { padding-left: 1.5rem; }
   article :global(ul) { list-style: disc; }
   article :global(ol) { list-style: decimal; }

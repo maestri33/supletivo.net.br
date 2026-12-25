@@ -1,8 +1,9 @@
 ---
 import Article from '../layouts/Article.astro';
+import { LEGAL_LAST_UPDATED } from '../lib/legal';
 ---
 <Article heading="Termos de Uso" description="Consulte os termos de matrícula, pagamento, cancelamento e atendimento.">
-  <p class="updated">Última atualização: 13 de junho de 2026</p>
+  <p class="updated">Última atualização: {LEGAL_LAST_UPDATED}</p>
 
   <h2>1. Quem somos</h2>
   <p>
@@ -15,14 +16,20 @@ import Article from '../layouts/Article.astro';
   <h2>2. O serviço</h2>
   <p>
     O Supletivo Brasil atua exclusivamente na captação digital, inscrição, pagamento e validação documental da matrícula.
+  </p>
+  <p>
     Após a aprovação da documentação, o aluno é redirecionado oficialmente para o Ambiente Virtual de Aprendizagem (AVA)
     da instituição de ensino parceira credenciada, onde realiza seus estudos preparatórios pelo celular, tablet ou computador,
-    acessa o material didático das etapas contratadas (Fundamental e/ou Médio) e realiza o agendamento da avaliação final. A
-    avaliação que oficializa a conclusão é <strong>presencial</strong>,
+    acessa o material didático das etapas contratadas (Fundamental e/ou Médio) e realiza o agendamento da avaliação final.
+  </p>
+  <p>
+    A avaliação que oficializa a conclusão é <strong>presencial</strong>,
     realizada em um polo parceiro credenciado, na data escolhida pelo aluno;
     nesse dia o aluno assina a documentação que é encaminhada à Secretaria de
-    Educação competente. A
-    certificação oficial é emitida por instituição de ensino parceira autorizada pelo Conselho Estadual de Educação (CEE), e não pelo Supletivo Brasil, nos termos da Lei Federal nº 9.394/96 (LDB), com publicação
+    Educação competente.
+  </p>
+  <p>
+    A certificação oficial é emitida por instituição de ensino parceira autorizada pelo Conselho Estadual de Educação (CEE), e não pelo Supletivo Brasil, nos termos da Lei Federal nº 9.394/96 (LDB), com publicação
     no Diário Oficial e validade jurídica em todo o território nacional.
   </p>
 

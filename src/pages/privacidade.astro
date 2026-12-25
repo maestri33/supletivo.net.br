@@ -1,8 +1,9 @@
 ---
 import Article from '../layouts/Article.astro';
+import { LEGAL_LAST_UPDATED } from '../lib/legal';
 ---
 <Article heading="Política de Privacidade" description="Consulte a política de tratamento de dados e o contato para exercer seus direitos.">
-  <p class="updated">Última atualização: 13 de junho de 2026</p>
+  <p class="updated">Última atualização: {LEGAL_LAST_UPDATED}</p>
 
   <h2>1. Compromisso</h2>
   <p>
@@ -15,39 +16,45 @@ import Article from '../layouts/Article.astro';
   <h2>2. Dados que coletamos neste site</h2>
   <ul>
     <li>
-      <strong>Dados de navegação e origem:</strong> quando você chega por um
-      link de indicação ou anúncio, guardamos o código de indicação
-      (<em>ref</em>) e os parâmetros de campanha (UTMs, gclid, fbclid) no seu
-      navegador, para reconhecer quem indicou a sua matrícula;
+      <strong>Códigos de campanha:</strong> quando o endereço da página traz
+      códigos de anúncio (<em>utm_source</em>, <em>utm_medium</em>,
+      <em>utm_campaign</em>, <em>utm_content</em>, <em>utm_term</em>,
+      <em>gclid</em> ou <em>fbclid</em>), o site lê esses valores. Eles não ficam guardados no
+      seu navegador. Só são enviados junto com a sua pré-matrícula, no
+      momento em que você a envia;
     </li>
     <li>
-      <strong>Dados de matrícula:</strong> informados por você no app de
-      matrícula (nome, contato, documentos), usados exclusivamente para a sua
-      inscrição, emissão da certificação e comunicação sobre o curso.
+      <strong>Dados de pré-matrícula:</strong> no formulário deste site você
+      informa WhatsApp, CPF e e-mail, e a nossa API consulta o seu nome pelo
+      CPF. Se essa consulta estiver indisponível, o formulário pede o seu
+      nome. Esses dados são usados exclusivamente para a sua inscrição,
+      emissão da certificação e comunicação sobre o curso.
     </li>
   </ul>
 
-  <h2>3. Cookies e armazenamento local</h2>
+  <h2>3. Cookies, armazenamento local e serviços de terceiros</h2>
+  <p>
+    O código deste site não grava cookies nem usa o armazenamento local do
+    navegador.
+  </p>
   <ul>
     <li>
-      <strong>sb_ref</strong> (cookie, 90 dias): guarda o código de indicação
-      de quem te trouxe até aqui;
+      <strong>Fontes e imagens:</strong> as páginas carregam fontes do Google
+      Fonts, e a página inicial carrega algumas imagens do serviço
+      images.higgs.ai. Esses serviços recebem o seu endereço IP quando a
+      página abre;
     </li>
     <li>
-      <strong>sb_attribution</strong> (armazenamento local): guarda os
-      parâmetros de campanha da sua primeira visita.
+      <strong>Medição de visitas:</strong> a Cloudflare, que hospeda o site,
+      insere um script de medição (Web Analytics) nas páginas. Segundo a
+      documentação da Cloudflare, ele não coleta dados pessoais do visitante.
     </li>
   </ul>
-  <p>
-    Nenhum cookie de publicidade de terceiros é instalado por este site.
-    Você pode apagar esses dados a qualquer momento limpando os dados de
-    navegação do seu navegador.
-  </p>
 
   <h2>4. Para que usamos</h2>
   <ul>
     <li>Processar a sua matrícula e emitir a certificação;</li>
-    <li>Remunerar corretamente quem indicou você (programa de indicação);</li>
+    <li>Saber de qual campanha de divulgação veio a sua pré-matrícula;</li>
     <li>Comunicar informações sobre o seu curso;</li>
     <li>Medir o desempenho das nossas páginas de forma agregada.</li>
   </ul>
@@ -63,9 +70,10 @@ import Article from '../layouts/Article.astro';
   <h2>6. Seus direitos (LGPD)</h2>
   <p>
     Você pode solicitar a qualquer momento: confirmação do tratamento, acesso,
-    correção, anonimização, portabilidade ou eliminação dos seus dados, além
-    de revogar consentimentos. Para exercer esses direitos, fale com o nosso
-    encarregado pelo e-mail
+    correção, anonimização (tirar a ligação dos dados com você), portabilidade
+    (levar os dados para outro serviço) ou eliminação dos seus dados, além de
+    revogar consentimentos. Para exercer esses direitos, fale com o nosso
+    encarregado (a pessoa que responde pela proteção dos seus dados) pelo e-mail
     <a href="mailto:contato@supletivo.net.br">contato@supletivo.net.br</a>.
   </p>
 

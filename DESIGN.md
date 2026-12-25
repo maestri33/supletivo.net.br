@@ -10,3 +10,8 @@ The existing palette lives in `src/styles/globals.css`. Layout.astro loads both 
 | Dividers | `--line` and `--line-strong`, ink at 10% and 16% opacity |
 
 Headings and the wordmark use Plus Jakarta Sans. Body text uses DM Sans at weight 500 with a system sans-serif fallback. The home navigation scales its 40-unit inset and 30-unit link gap with `--n`. The existing 404 page uses a 24px inset and a 12px gap. Text pages reuse the 24px inset, allow headings to wrap and use one column for reading.
+
+## Usage rules
+- Focus ring: the global ring uses `--emerald`. On dark surfaces (`.ed-footer`, `.site-footer`, dark navigation) it is `--emerald-soft`. On the `--dark-emerald` footer that is 11.33:1.
+- Touch targets: the header links and the footer links of the text pages, and the Termos and Privacidade links in the home footer, are at least 44px tall (`min-height: 2.75rem` or `44px`) without enlarging the text.
+- Article reading width: paragraphs and lists in text pages are at most `70ch` wide.
