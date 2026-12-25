@@ -1273,6 +1273,21 @@ export default function TidewellStory() {
 
       {/* 2. Scroll-Story Section (700vh conversion-tuned) */}
       <main id="top" tabIndex={-1}>
+        {/* Wraps the two story blocks so the price shortcut stays on screen through both. */}
+        <div className="sb-narrative">
+        <div className="sb-price-jump-holder">
+          <a
+            href="#preco"
+            className="sb-price-jump"
+            onClick={(e) => {
+              e.preventDefault();
+              jumpToTarget('preco');
+              document.getElementById('preco')?.focus({ preventScroll: true });
+            }}
+          >
+            Ver preço
+          </a>
+        </div>
         <section id="story" ref={storyRef} aria-label="História visual Supletivo Brasil">
           {/* Act 1: Hero (scrolls 1:1 away) */}
           <header ref={heroRef} className="tw-hero">
@@ -1491,7 +1506,7 @@ export default function TidewellStory() {
                   }}
                   type="button"
                   className="tw-card"
-                  aria-label={`${card.title}: clique para ver detalhes`}
+                  aria-label={`${String(card.index + 1).padStart(2, '0')} ${card.shortLabel}. ${card.title}: clique para ver detalhes`}
                   title={card.title}
                   onClick={() => openExplorerCard(card.index)}
                 >
@@ -1506,7 +1521,7 @@ export default function TidewellStory() {
                   <span className="tw-card-meta" aria-hidden="true">
                     <span className="tw-card-num">
                       {String(card.index + 1).padStart(2, '0')}
-                    </span>
+                    </span>{' '}
                     <span className="tw-card-label">{card.shortLabel}</span>
                   </span>
                 </button>
@@ -1843,6 +1858,7 @@ export default function TidewellStory() {
             </div>
           </div>
         </section>
+        </div>
 
         {/* Conversion Closing Flow (Eligibility -> 3 Steps & Proof -> Pricing -> FAQ -> Enrollment -> Legal Footer) */}
         <SupletivoConversionSections

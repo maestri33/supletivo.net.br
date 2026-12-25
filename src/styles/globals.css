@@ -2124,7 +2124,7 @@ body.dark-nav .tw-chapter-label {
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 0.92;
-  color: rgba(11, 19, 36, 0.22);
+  color: var(--muted);
   transition: color 0.25s ease;
 }
 
@@ -3088,7 +3088,7 @@ body.dark-nav .tw-chapter-label {
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1.02;
-  color: rgba(255, 255, 255, 0.22);
+  color: var(--muted);
   padding-bottom: 48px;
   margin-bottom: 44px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -4100,8 +4100,83 @@ body.dark-nav .tw-nav .tw-nav-cta:focus-visible {
   }
 }
 
-/* Skip-link target is a container, not a control. */
-#top:focus-visible {
+/* The nav CTA drops its arrow here so the whole button fits a 320px screen. */
+@media (max-width: 340px) {
+  .tw-nav {
+    padding: 0 10px;
+  }
+
+  .tw-nav-cta {
+    padding: 0 10px;
+  }
+
+  .tw-nav-cta svg {
+    display: none;
+  }
+}
+
+/* Price shortcut, shown up to 900px, where the nav links are hidden. Its
+   holder has no height and sticks to the bottom edge of the screen. */
+.sb-price-jump-holder {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .sb-price-jump-holder {
+    display: block;
+    position: sticky;
+    top: 100vh;
+    top: 100svh;
+    z-index: 40;
+    height: 0;
+  }
+
+  .sb-price-jump {
+    position: absolute;
+    bottom: 20px;
+    left: 18px;
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 11px;
+    border: 1px solid var(--line-strong);
+    background: var(--bg-surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .sb-price-jump:hover {
+    border-color: var(--emerald);
+    color: var(--emerald);
+  }
+
+  /* The link crosses light and dark blocks, so its ring is drawn inside it. */
+  .sb-price-jump:focus-visible {
+    outline-offset: -5px;
+  }
+}
+
+@media (max-width: 400px) {
+  .sb-price-jump {
+    left: 12px;
+  }
+}
+
+@media (max-width: 340px) {
+  .sb-price-jump {
+    left: 10px;
+  }
+}
+
+/* Skip-link and price shortcut targets are containers, not controls. */
+#top:focus-visible,
+#preco:focus-visible {
   outline: none;
 }
 
