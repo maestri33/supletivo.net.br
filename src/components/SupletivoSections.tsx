@@ -1224,6 +1224,8 @@ export function SupletivoConversionSections({
               <button type="button" onClick={onOpenEnrollment}>
                 Matrícula
               </button>
+              <a href="/termos/">Termos de Uso</a>
+              <a href="/privacidade/">Política de Privacidade</a>
             </nav>
           </div>
 
