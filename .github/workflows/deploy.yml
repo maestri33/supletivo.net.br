@@ -77,9 +77,9 @@ jobs:
             exit 1
           fi
           # A test copy is named <production name>-test or <production name>-test-<suffix>. No other Worker of the account qualifies.
-          name_pattern="^${prod_name}-test(-[a-z0-9-]*)?\$"
+          name_pattern="^${prod_name}-test(-[a-z0-9]+)*\$"
           if [[ ! "$WORKER_NAME" =~ $name_pattern || ${#WORKER_NAME} -gt 63 ]]; then
-            echo "::error::Not published. A test Worker must be named ${prod_name}-test or ${prod_name}-test-<suffix> (lowercase letters, digits, dashes)."
+            echo "::error::Not published. A test Worker must be named ${prod_name}-test or ${prod_name}-test-<suffix> (lowercase letters and digits separated by single dashes)."
             exit 1
           fi
           # The first label of the origin must be the Worker itself: https://<worker>.<subdomain>.workers.dev

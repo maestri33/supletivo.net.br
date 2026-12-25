@@ -1,4 +1,4 @@
-// A known commit must match /version.json and pass verify-publication.mjs. For "none" or "unknown", only the failed commit must disappear.
+// Match the earlier commit if known. When both builds share a commit, use the route check to tell them apart.
 // CONFIRM_ATTEMPTS defaults to 6 attempts and CONFIRM_DELAY_MS to 10000 milliseconds between attempts.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,7 @@ for (let attempt = 1; attempt <= attempts; attempt++) {
   try {
     live = await readLiveCommit(origin);
     const recovered = exact ? live === expected : live !== failed;
-    if (recovered && exact) {
+    if (recovered && expected === failed) {
       // The commit alone proves nothing when both builds come from the same commit.
       const check = spawnSync(process.execPath, [verifyScript, expected, origin], { encoding: 'utf8' });
       if (check.status === 0) {
@@ -32,7 +32,7 @@ for (let attempt = 1; attempt <= attempts; attempt++) {
       detail = ' The site reports build ' + live + ' but fails the route check: ' + (check.stderr.match(/^\w*Error.*$/m)?.[0] ?? 'see the log') + '.';
     } else if (recovered) {
       console.log('Rolled back. ' + origin + '/version.json now reports: ' + describe(live) + '.');
-      console.log('The earlier build could not be identified, so only the removal of the failed build ' + failed + ' was checked.');
+      if (!exact) console.log('The earlier build could not be identified, so only the removal of the failed build ' + failed + ' was checked.');
       process.exit(0);
     }
   } catch (error) {
@@ -41,9 +41,11 @@ for (let attempt = 1; attempt <= attempts; attempt++) {
   if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, delay));
 }
 
+const expectedMarker = exact ? expected : 'anything except ' + failed;
+const routeRequirement = expected === failed ? ' and a passing route check' : '';
 console.error(
   '::error::The rollback is not confirmed. ' + origin + '/version.json reports: ' + describe(live) +
-  '. Expected: ' + (exact ? expected + ' and a passing route check' : 'anything except ' + failed) + '.' + detail +
+  '. Expected: ' + expectedMarker + routeRequirement + '.' + detail +
   ' The failed build ' + failed + ' may still be live. Check Deployments in Cloudflare and follow docs/rollback.md now.',
 );
 process.exit(1);
