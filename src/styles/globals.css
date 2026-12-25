@@ -4100,7 +4100,7 @@ body.dark-nav .tw-nav .tw-nav-cta:focus-visible {
   }
 }
 
-/* The nav CTA drops its arrow and tightens its padding here so the button fits a 320px screen. */
+/* The nav CTA drops its arrow and the nav tightens its side padding here so the button fits a 320px screen. */
 @media (max-width: 349px) {
   .tw-nav {
     padding: 0 10px;
@@ -4132,7 +4132,7 @@ body.dark-nav .tw-nav .tw-nav-cta:focus-visible {
     pointer-events: none;
   }
 
-  /* Pulls the story back up by the height of the holder above it. */
+  /* Cancels the holder's height, so the page is no taller than without it. */
   .sb-price-jump-holder + #story {
     margin-top: -100vh;
     margin-top: -100svh;
@@ -4164,7 +4164,7 @@ body.dark-nav .tw-nav .tw-nav-cta:focus-visible {
   .sb-price-jump::before {
     content: "";
     position: absolute;
-    inset: -13px -1px -9px;
+    inset: -9px -1px -13px;
   }
 
   .sb-price-jump:hover {
