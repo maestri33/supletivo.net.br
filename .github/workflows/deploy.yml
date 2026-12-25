@@ -58,6 +58,7 @@ jobs:
           REQUIRE_MAIN_HEAD: ${{ inputs.require_main_head }}
         run: |
           # The production name and origin come from wrangler.jsonc, the file that decides what gets deployed.
+          # jq reads wrangler.jsonc, so keep it strict JSON (no comments, no trailing commas).
           prod_name=$(jq -r '.name' wrangler.jsonc)
           prod_origin="https://$(jq -r '.routes[0].zone_name' wrangler.jsonc)"
           if [[ -z "$prod_name" || "$prod_name" == null || "$prod_origin" == "https://null" ]]; then
