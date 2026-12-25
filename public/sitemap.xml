@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://supletivo.net.br/</loc>
-  </url>
+  <url><loc>https://supletivo.net.br/</loc></url>
+  <url><loc>https://supletivo.net.br/ensino-fundamental/</loc></url>
+  <url><loc>https://supletivo.net.br/terminar-ensino-medio/</loc></url>
+  <url><loc>https://supletivo.net.br/eja-a-distancia/</loc></url>
+  <url><loc>https://supletivo.net.br/supletivo-online/</loc></url>
+  <url><loc>https://supletivo.net.br/privacidade/</loc></url>
+  <url><loc>https://supletivo.net.br/termos/</loc></url>
 </urlset>
