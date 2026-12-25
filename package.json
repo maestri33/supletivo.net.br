@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/check-headers.mjs",
+    "build": "astro build",
+    "postbuild": "node scripts/check-headers.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "typecheck": "tsc --noEmit",
