@@ -1,0 +1,8 @@
+# Each executable inline script and inline style in dist needs its SHA-256 hash in the policy to pass postbuild.
+# Report-Only reports violations. Rename the header to Content-Security-Policy to enforce it.
+
+/*
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'sha256-QzWFZi+FLIx23tnm9SBU4aEgx4x8DsuASP07mfqol/c=' 'sha256-U7a72oKuFFz8D7GUHLA1NZ0ciymHmDOc9T9aVDg2rWU=' https://static.cloudflareinsights.com; style-src-elem 'self' 'sha256-vv9IoKo7BSLbWcUHr3tNmfNVmm5L/9Cfn2H6LMk7/ow=' 'sha256-cQQEWMj5nbce6+6TpRyWNCPh9kLfA67r/II4kGnlHlg=' 'sha256-G1Bm2VHEZA//SAwh0165DauhWo+REaVbiTQPq9SfzBE=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: https://images.higgs.ai; connect-src 'self' https://api.supletivo.net.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'

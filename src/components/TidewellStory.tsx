@@ -77,6 +77,14 @@ const CHAPTERS: readonly { id: string; label: string; target: NavTarget }[] = [
 
 const SKY_WORD_DELAYS = [0, 0.1, 0.22, 0.4, 0.52, 0.64, 0.76] as const;
 
+// These links look like buttons, so Space activates them as it does a button,
+// and the page does not scroll.
+function activateOnSpace(e: React.KeyboardEvent<HTMLAnchorElement>) {
+  if (e.key !== ' ') return;
+  e.preventDefault();
+  if (!e.repeat) e.currentTarget.click();
+}
+
 function ManifestoWord({ text, grey }: { text: string; grey?: boolean }) {
   return (
     <span
@@ -177,9 +185,7 @@ export default function TidewellStory() {
   }, [explorerOpen, enrollOpen]);
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const logoRef = useRef<HTMLAnchorElement>(null);
   const navLinkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
-  const navCtaRef = useRef<HTMLButtonElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
   const chapterRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -284,6 +290,13 @@ export default function TidewellStory() {
     const manifestoEl = manifestoRef.current;
     if (!rootEl || !storyEl || !manifestoEl) return;
 
+    let rafId = 0;
+    let disposed = false;
+    // Asks for one frame. Calling it again before that frame runs does nothing.
+    const scheduleFrame = () => {
+      if (rafId === 0 && !disposed) rafId = requestAnimationFrame(tick);
+    };
+
     const reducedMotionQuery = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     );
@@ -292,6 +305,23 @@ export default function TidewellStory() {
 
     const params = new URLSearchParams(window.location.search);
     const autoStart = params.get('autostart') === '1';
+
+    // The server HTML shows the hero by itself, and the CSS holds the headline
+    // letters back for a moment so the plane intro can start from an empty line.
+    // If the letters are already readable when this script starts, the intro is
+    // skipped: a headline that is on screen must not disappear again.
+    const firstChar = charRefs.current[0];
+    const headlineShown = firstChar
+      ? Number(getComputedStyle(firstChar).opacity) > 0
+      : true;
+    const skipHeadlineIntro = autoStart || headlineShown;
+    if (!skipHeadlineIntro) {
+      charRefs.current.forEach((el) => {
+        if (el) el.style.opacity = '0';
+      });
+    }
+    // From here the script owns the letters. The CSS drops its own reveal.
+    rootEl.dataset.live = 'true';
 
     let charWidths: number[] = new Array(HEADLINE_TEXT.length).fill(0);
     let prefixWidths: number[] = new Array(HEADLINE_TEXT.length + 1).fill(0);
@@ -347,6 +377,7 @@ export default function TidewellStory() {
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         applyMetrics();
+        scheduleFrame();
       });
     }
 
@@ -405,11 +436,13 @@ export default function TidewellStory() {
 
     const onResize = () => {
       applyMetrics();
+      scheduleFrame();
     };
 
     const onReducedMotionChange = (ev: MediaQueryListEvent) => {
       reducedMotion = ev.matches;
       applyMetrics();
+      scheduleFrame();
     };
 
     let pointerTargetX = 0;
@@ -433,6 +466,7 @@ export default function TidewellStory() {
     };
 
     window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('scroll', scheduleFrame, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerleave', onPointerLeave, { passive: true });
@@ -440,7 +474,28 @@ export default function TidewellStory() {
 
     const startPerf = performance.now();
     let lastFramePerf = startPerf;
-    let rafId = 0;
+
+    // The frame loop only repeats while the story or the manifesto is on screen
+    // and motion is allowed. Otherwise one frame runs per scroll or resize, which
+    // is enough for the navigation state and the progress bar.
+    const animatedSections = new Set<Element>([storyEl, manifestoEl]);
+    let animatedInView = true;
+    const viewObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            animatedSections.add(entry.target);
+          } else {
+            animatedSections.delete(entry.target);
+          }
+        });
+        animatedInView = animatedSections.size > 0;
+        if (animatedInView) scheduleFrame();
+      },
+      { rootMargin: '200px 0px' }
+    );
+    viewObserver.observe(storyEl);
+    viewObserver.observe(manifestoEl);
 
     const setActiveNav = (id: string) => {
       if (activeNavId === id) return;
@@ -687,45 +742,18 @@ export default function TidewellStory() {
     };
 
     const tick = (nowPerf: number) => {
+      rafId = 0;
       const dtMs = clamp(nowPerf - lastFramePerf, 0.5, 64);
       lastFramePerf = nowPerf;
       const nowSec = (nowPerf - startPerf) / 1000;
       const introSec = reducedMotion || autoStart ? 10 : nowSec;
       const m = metricsRef.current;
 
-      // 1. Load intro for Nav
-      if (logoRef.current) {
-        const lu =
-          reducedMotion || autoStart
-            ? 1
-            : eOutCubic(clamp((introSec - 0.08) / 0.22, 0, 1));
-        logoRef.current.style.opacity = lu.toFixed(3);
-      }
-
-      NAV_ITEMS.forEach((_, i) => {
-        const el = navLinkRefs.current[i];
-        if (!el) return;
-        const nu =
-          reducedMotion || autoStart
-            ? 1
-            : eOutCubic(clamp((introSec - (0.12 + i * 0.03)) / 0.22, 0, 1));
-        el.style.opacity = nu.toFixed(3);
-        el.style.transform = `translate3d(0, ${((1 - nu) * 6).toFixed(2)}px, 0)`;
-      });
-
-      if (navCtaRef.current) {
-        const cu =
-          reducedMotion || autoStart
-            ? 1
-            : eOutCubic(clamp((introSec - 0.16) / 0.2, 0, 1));
-        const leftInset = ((1 - cu) * 100).toFixed(2);
-        navCtaRef.current.style.clipPath = `inset(0 0 0 ${leftInset}% round ${(
-          12 * m.n
-        ).toFixed(2)}px)`;
-      }
+      // 1. The navigation, kicker and hero actions fade in with CSS alone
+      // (see "Hero and navigation intro" in globals.css), so they show without this script.
 
       // 2. Smooth scroll tracking (snaps cleanly on programmatic / scrollbar jumps)
-      if (reducedMotion || !finePointer) {
+      if (reducedMotion || !finePointer || !animatedInView) {
         scrollTargetRef.current = window.scrollY;
         smoothedScrollRef.current = window.scrollY;
       } else {
@@ -807,7 +835,7 @@ export default function TidewellStory() {
       });
 
       // 3. Hero headline morph, plane flight, kicker, and immediate above-the-fold CTA
-      updateMorphAndPlane(introSec, m);
+      updateMorphAndPlane(skipHeadlineIntro ? 10 : introSec, m);
 
       if (heroRef.current && !reducedMotion) {
         const offset = window.scrollY - sy;
@@ -823,25 +851,12 @@ export default function TidewellStory() {
           headlineRef.current.style.opacity = hOp.toFixed(3);
         }
         if (heroKickerRef.current) {
-          const ku =
-            autoStart ? 1 : eOutCubic(clamp((introSec - 0.14) / 0.35, 0, 1));
-          heroKickerRef.current.style.opacity = (hOp * ku).toFixed(3);
-          heroKickerRef.current.style.transform = `translate3d(-50%, ${(
-            (1 - ku) *
-            8
-          ).toFixed(2)}px, 0)`;
+          heroKickerRef.current.style.opacity = hOp.toFixed(3);
         }
         if (heroActionRef.current) {
-          const au =
-            autoStart ? 1 : eOutCubic(clamp((introSec - 0.26) / 0.45, 0, 1));
-          const finalOp = hOp * au;
-          heroActionRef.current.style.opacity = finalOp.toFixed(3);
+          heroActionRef.current.style.opacity = hOp.toFixed(3);
           heroActionRef.current.style.pointerEvents =
-            finalOp > 0.25 ? 'auto' : 'none';
-          heroActionRef.current.style.transform = `translate3d(-50%, ${(
-            (1 - au) *
-            10
-          ).toFixed(2)}px, 0)`;
+            hOp > 0.25 ? 'auto' : 'none';
         }
       }
 
@@ -1150,14 +1165,17 @@ export default function TidewellStory() {
         }
       }
 
-      rafId = requestAnimationFrame(tick);
+      if (!reducedMotion && animatedInView) scheduleFrame();
     };
 
-    rafId = requestAnimationFrame(tick);
+    scheduleFrame();
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(rafId);
+      viewObserver.disconnect();
       window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('scroll', scheduleFrame);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
@@ -1175,7 +1193,6 @@ export default function TidewellStory() {
       {/* 1. Strict 3-Zone Top Navigation */}
       <nav className="tw-nav" aria-label="Navegação principal">
         <a
-          ref={logoRef}
           href="#top"
           className="tw-logo"
           aria-label="Supletivo Brasil, início"
@@ -1196,6 +1213,7 @@ export default function TidewellStory() {
                 }}
                 href={`#${item.id}`}
                 className="tw-nav-link"
+                style={{ '--i': idx } as React.CSSProperties}
                 data-current={idx === 0 ? 'true' : 'false'}
                 onClick={(e) => {
                   e.preventDefault();
@@ -1208,15 +1226,18 @@ export default function TidewellStory() {
           ))}
         </ul>
 
-        <button
-          ref={navCtaRef}
-          type="button"
+        <a
+          href="#matricula"
           className="tw-nav-cta"
-          onClick={() => setEnrollOpen(true)}
+          onClick={(e) => {
+            e.preventDefault();
+            setEnrollOpen(true);
+          }}
+          onKeyDown={activateOnSpace}
         >
           <span>Quero meu diploma</span>
           <ArrowIcon />
-        </button>
+        </a>
 
         <div className="sb-scroll-track" aria-hidden="true">
           <div ref={progressBarRef} className="sb-scroll-progress" />
@@ -1290,21 +1311,29 @@ export default function TidewellStory() {
                 A vida pediu pausas que você não escolheu. Retome no seu ritmo, com preparação a distância estruturada, prova presencial oficial e diploma válido em todo o Brasil.
               </p>
               <div className="sb-hero-btn-row">
-                <button
-                  type="button"
+                <a
+                  href="#matricula"
                   className="sb-hero-primary-btn"
-                  onClick={() => setEnrollOpen(true)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setEnrollOpen(true);
+                  }}
+                  onKeyDown={activateOnSpace}
                 >
                   <span>Quero meu diploma</span>
                   <ArrowIcon />
-                </button>
-                <button
-                  type="button"
+                </a>
+                <a
+                  href="#requisitos"
                   className="sb-hero-secondary-link"
-                  onClick={() => jumpToTarget('requisitos')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    jumpToTarget('requisitos');
+                  }}
+                  onKeyDown={activateOnSpace}
                 >
                   Ver se tenho direito
-                </button>
+                </a>
               </div>
               <div className="sb-hero-credentials" aria-label="Garantias institucionais">
                 <span>

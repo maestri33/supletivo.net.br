@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "postbuild": "node scripts/write-version.mjs",
+    "postbuild": "node scripts/check-headers.mjs && node scripts/write-version.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "typecheck": "tsc --noEmit",

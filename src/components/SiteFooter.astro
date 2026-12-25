@@ -1,0 +1,34 @@
+<footer class="site-footer" aria-label="Atendimento e informações institucionais">
+  <div class="footer-inner">
+    <section id="atendimento" aria-labelledby="contact-title">
+      <h2 id="contact-title">Atendimento</h2>
+      <p>Supletivo Brasil<br />CNPJ 48.811.016/0001-00</p>
+      <address>
+        <a href="mailto:contato@supletivo.net.br">contato@supletivo.net.br</a>
+        <a href="https://wa.me/5542984321915">WhatsApp (42) 9 8432-1915</a>
+      </address>
+    </section>
+    <nav aria-label="Guias de estudo">
+      <h2>Guias de estudo</h2>
+      <a href="/ensino-fundamental/">Ensino Fundamental</a>
+      <a href="/terminar-ensino-medio/">Ensino Médio</a>
+      <a href="/eja-a-distancia/">EJA a distância</a>
+      <a href="/supletivo-online/">Supletivo online</a>
+    </nav>
+    <nav aria-label="Documentos">
+      <h2>Documentos</h2>
+      <a href="/termos/">Termos de Uso</a>
+      <a href="/privacidade/">Política de Privacidade</a>
+    </nav>
+  </div>
+</footer>
+<style>
+  .site-footer { background: var(--dark-emerald); color: var(--bg); border-top: 2px solid var(--gold); }
+  .footer-inner { max-width: 72rem; margin: auto; padding: 3rem 1.5rem; display: grid; gap: 2rem; grid-template-columns: 1.4fr 1fr 1fr; }
+  h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.75rem; overflow-wrap: anywhere; }
+  p { margin-bottom: 0.75rem; }
+  address { font-style: normal; }
+  a { display: flex; align-items: center; width: fit-content; min-height: 2.75rem; color: var(--emerald-soft); text-decoration: underline; text-underline-offset: 0.2em; overflow-wrap: anywhere; }
+  a:focus-visible { outline-color: var(--emerald-soft); }
+  @media (max-width: 44rem) { .footer-inner { grid-template-columns: 1fr; } }
+</style>
