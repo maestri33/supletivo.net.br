@@ -85,27 +85,31 @@ function* pageElements(html) {
   let hasNoscript = false;
   for (const element of elements(parse(html, options))) {
     if (element.tagName === 'noscript') hasNoscript = true;
-    yield element;
+    yield { element, fallback: false };
   }
   if (!hasNoscript) return;
 
-  // With scripting disabled, noscript can contribute styles in both the head and the body.
+  // Parse again with scripting disabled, when noscript content is markup. The attribute checks and the style hash check apply to that markup, in the head and the body.
   for (const element of elements(parse(html, { ...options, scriptingEnabled: false }))) {
-    if (element.tagName === 'style') yield element;
+    yield { element, fallback: true };
   }
 }
 
-// HTML JSON data blocks (type="application/json" or "application/ld+json") do not execute and script-src does not govern them.
+const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+const XLINK_NAMESPACE = 'http://www.w3.org/1999/xlink';
+
+// JSON data blocks (type="application/json" or "application/ld+json") do not execute and script-src does not govern them.
 const dataBlock = /^application\/(ld\+)?json$/i;
-function needsScriptHash(element) {
-  const { attrs, namespaceURI } = element;
-  if (namespaceURI === 'http://www.w3.org/2000/svg') {
-    return !attrs.some(({ name, namespace }) => name === 'href' && (!namespace || namespace === 'http://www.w3.org/1999/xlink'));
+
+// Only HTML and SVG scripts execute. A script with src (HTML) or href / xlink:href (SVG) is external and has no inline body to hash.
+function needsScriptHash({ attrs, namespaceURI }) {
+  if (namespaceURI !== HTML_NAMESPACE && namespaceURI !== SVG_NAMESPACE) return false;
+  if (attrs.some(({ name, namespace, value }) => name === 'type' && !namespace && dataBlock.test(value.trim()))) return false;
+  if (namespaceURI === SVG_NAMESPACE) {
+    return !attrs.some(({ name, namespace }) => name === 'href' && (!namespace || namespace === XLINK_NAMESPACE));
   }
-  if (namespaceURI === 'http://www.w3.org/1999/xhtml') {
-    return !attrs.some(({ name, value }) => name === 'src' || (name === 'type' && dataBlock.test(value.trim())));
-  }
-  return true;
+  return !attrs.some(({ name }) => name === 'src');
 }
 const urlAttributes = new Set(['href', 'xlink:href', 'src', 'action', 'formaction', 'poster', 'cite', 'background']);
 const isJavascriptUrl = (url) => /^[\u0000-\u0020]*javascript:/i.test(url.replace(/[\t\n\r]/g, ''));
@@ -137,7 +141,7 @@ const files = htmlFiles(DIST);
 if (!files.length) fail(`${DIST}/ contains no HTML files. Run \`astro build\` again and check its output.`);
 const problems = new Set();
 for (const file of files) {
-  for (const element of pageElements(readFileSync(file, 'utf8'))) {
+  for (const { element, fallback } of pageElements(readFileSync(file, 'utf8'))) {
     const { tagName: tag, attrs } = element;
     const where = `${file}:${element.sourceCodeLocation?.startLine ?? 1}`;
     for (const { name, prefix, value } of attrs) {
@@ -151,6 +155,7 @@ for (const file of files) {
     }
 
     if (tag !== 'style' && tag !== 'script') continue;
+    if (fallback && tag !== 'style') continue;
     if (tag === 'script' && !needsScriptHash(element)) continue;
     const directive = tag === 'script' ? scriptDirective : styleDirective;
     const body = element.childNodes.filter((node) => node.nodeName === '#text').map((node) => node.value).join('');
