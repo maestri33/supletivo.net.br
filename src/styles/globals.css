@@ -3081,7 +3081,8 @@ body.dark-nav .tw-chapter-label {
   padding-top: 6px;
 }
 
-.ed-footer-nav button {
+.ed-footer-nav button,
+.ed-footer-nav a {
   border: none;
   background: transparent;
   color: #b4bfd4;
@@ -3093,7 +3094,14 @@ body.dark-nav .tw-chapter-label {
   transition: color 0.2s ease;
 }
 
-.ed-footer-nav button:hover {
+.ed-footer-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.ed-footer-nav button:hover,
+.ed-footer-nav a:hover {
   color: #ffffff;
 }
 

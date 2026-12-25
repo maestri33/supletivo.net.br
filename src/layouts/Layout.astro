@@ -16,6 +16,8 @@ const {
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
 const siteUrl = new URL('/', Astro.site).href;
 
+const shareImage = new URL('/images/dawn-sky.jpg', Astro.site).href;
+
 const structuredData = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -54,11 +56,13 @@ const structuredData = {
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    <meta property="og:image" content={shareImage} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={shareImage} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
 
