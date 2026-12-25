@@ -1,6 +1,5 @@
-// Reads the commit that a site reports in /version.json.
-// Prints the 40-character commit, or "none" when the site has no valid version marker.
-// Exits 1 when the site cannot be reached at all.
+// Prints the commit from /version.json, or "none" if the site has no valid version marker.
+// Exits 1 if the request fails.
 import { fileURLToPath } from 'node:url';
 
 export async function readLiveCommit(origin) {

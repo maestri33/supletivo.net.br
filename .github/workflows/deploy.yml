@@ -142,9 +142,8 @@ jobs:
           wranglerVersion: '4'
           command: ${{ steps.target.outputs.command }}
 
-      # Roll back only when this step fails twice: two full passes, 60 seconds apart, each trying
-      # 5 times 10 seconds apart. A network or CDN problem that clears within about two minutes
-      # does not revert a good build. A bad build stays live about two minutes longer.
+      # Each pass tries five times, with 10 seconds between attempts and 60 seconds between passes.
+      # If all checks fail, the waits total 140 seconds before rollback, plus the time spent checking.
       - name: Verify the public commit and routes
         id: verify
         run: |

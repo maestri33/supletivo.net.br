@@ -1,11 +1,5 @@
-// Checks that a rollback took effect: the public /version.json must stop reporting the failed build.
-// Usage: node scripts/confirm-rollback.mjs <origin> <failed-commit> <expected-commit|none|unknown>
-// With a 40-character expected commit, the site must report exactly that commit AND pass
-// scripts/verify-publication.mjs for it, so a failed and an earlier build built from the same commit
-// are told apart by their pages (for example a missing /termos/), not only by the commit.
-// With "none" or "unknown" (the earlier build had no version marker, or it could not be read),
-// the site only has to stop reporting the failed commit.
-// Env: CONFIRM_ATTEMPTS (default 6) and CONFIRM_DELAY_MS (default 10000) set the polling.
+// A known commit must match /version.json and pass verify-publication.mjs. For "none" or "unknown", only the failed commit must disappear.
+// CONFIRM_ATTEMPTS defaults to 6 attempts and CONFIRM_DELAY_MS to 10000 milliseconds between attempts.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readLiveCommit } from './live-commit.mjs';

@@ -2,9 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-// Writes dist/version.json with the commit being built. Outside a git checkout of this project
-// (an exported archive, or a copy inside another repository) it writes {"commit":"unknown"} and
-// still succeeds: the build must not fail, and verify-publication.mjs rejects "unknown".
+// Outside this project's Git checkout, dist/version.json records "unknown" so the build can finish.
+// verify-publication.mjs requires a full commit SHA.
 function currentCommit() {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   try {
