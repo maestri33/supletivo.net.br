@@ -1,5 +1,6 @@
-// After astro build, reject missing inline hashes, inline event handlers, and script sources containing * or 'unsafe-inline' tokens.
-// Browsers report inline violations in Report-Only mode and block them when the policy enforces.
+// This postbuild check fails the build if dist has no HTML or the single CSP header is outside the /* rule.
+// It checks hashes for executable inline scripts and <style> blocks, and rejects inline handlers and javascript: URLs.
+// It also rejects *, 'unsafe-inline' and scheme-only sources in script-src and script-src-elem.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,14 +27,15 @@ const sha256 = (text) => `'sha256-${createHash('sha256').update(text, 'utf8').di
 if (!existsSync(HEADERS_FILE)) fail(`${HEADERS_FILE} not found. Run from the repository root.`);
 if (!existsSync(DIST)) fail(`${DIST}/ not found. Run \`astro build\` first.`);
 
-// The file must contain exactly one policy header.
-const policyLines = readFileSync(HEADERS_FILE, 'utf8')
-  .split('\n')
-  .map((line) => line.trim())
-  .flatMap((line) => {
-    const name = POLICY_HEADERS.find((header) => line.toLowerCase().startsWith(`${header.toLowerCase()}:`));
-    return name ? [{ name, value: line.slice(name.length + 1) }] : [];
-  });
+const policyLines = [];
+let rule;
+for (const rawLine of readFileSync(HEADERS_FILE, 'utf8').split('\n')) {
+  const line = rawLine.trim();
+  if (!line || line.startsWith('#')) continue;
+  if (!/^[ \t]/.test(rawLine)) rule = line;
+  const name = POLICY_HEADERS.find((header) => line.toLowerCase().startsWith(`${header.toLowerCase()}:`));
+  if (name) policyLines.push({ name, value: line.slice(name.length + 1), rule });
+}
 if (policyLines.length !== 1) {
   fail(
     `${HEADERS_FILE} must have exactly one of ${POLICY_HEADERS.join(' or ')}, found ${policyLines.length}` +
@@ -41,6 +43,7 @@ if (policyLines.length !== 1) {
   );
 }
 const [{ name: mode, value: policy }] = policyLines;
+if (policyLines[0].rule !== '/*') fail(`${mode} in ${HEADERS_FILE} must be inside the /* rule.`);
 
 const directives = new Map();
 for (const part of policy.split(';')) {
@@ -58,11 +61,10 @@ const styleDirective = governing(['style-src-elem', 'style-src', 'default-src'])
 if (!scriptDirective) fail(`the ${mode} of ${HEADERS_FILE} has no script-src, script-src-elem or default-src.`);
 if (!styleDirective) fail(`the ${mode} of ${HEADERS_FILE} has no style-src, style-src-elem or default-src.`);
 
-// A script directive that allows any script or any inline script makes the hashes pointless.
 for (const name of ['script-src-elem', 'script-src']) {
   for (const token of directives.get(name) ?? []) {
-    if (token === '*' || token.toLowerCase() === "'unsafe-inline'") {
-      fail(`${name} in ${HEADERS_FILE} contains ${token}, which allows scripts that have no hash.`);
+    if (token === '*' || token.toLowerCase() === "'unsafe-inline'" || /^[a-z][a-z0-9+.-]*:$/i.test(token)) {
+      fail(`${name} in ${HEADERS_FILE} contains ${token}. Remove it. Use 'self', hashes or named hosts for scripts.`);
     }
   }
 }
@@ -83,8 +85,21 @@ const blocks = [
 // JSON data blocks (type="application/json" or "application/ld+json") do not execute and script-src does not govern them.
 const dataBlock = /^application\/(ld\+)?json$/i;
 
+const urlAttributes = new Set(['href', 'xlink:href', 'src', 'action', 'formaction', 'data', 'poster', 'cite', 'background']);
+function isJavascriptUrl(value) {
+  // Decode the character references that can occur in an ASCII scheme before checking its prefix.
+  const decoded = value.replace(/&#(?:x([\da-f]+)|(\d+));?|&(colon|Tab|NewLine);/gi, (ref, hex, decimal, name) => {
+    if (name) return { colon: ':', Tab: '\t', NewLine: '\n' }[name] ?? ref;
+    const code = hex ? parseInt(hex, 16) : Number(decimal);
+    return code <= 127 ? String.fromCharCode(code) : ref;
+  });
+  return /^[\u0000-\u0020]*javascript:/i.test(decoded.replace(/[\t\n\r]/g, ''));
+}
+
+const files = htmlFiles(DIST);
+if (!files.length) fail(`${DIST}/ contains no HTML files. Run \`astro build\` first.`);
 const problems = [];
-for (const file of htmlFiles(DIST)) {
+for (const file of files) {
   const html = readFileSync(file, 'utf8');
   for (const { name, re, directive } of blocks) {
     for (const [, attrs, body] of html.matchAll(re)) {
@@ -96,11 +111,14 @@ for (const file of htmlFiles(DIST)) {
       }
     }
   }
-  // Report-Only reports inline event handlers such as onclick. An enforcing policy blocks them.
-  const markup = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+  // Keep the opening tags and their attributes, but skip comments and raw text.
+  const markup = html.replace(new RegExp(String.raw`<!--[\s\S]*?-->|(<(script|style|textarea|title)\b${ATTRIBUTES}>)[\s\S]*?<\/\2\s*>`, 'gi'), '$1');
   for (const [, tag, attrs] of markup.matchAll(new RegExp(String.raw`<([a-zA-Z][^\s>/]*)${ATTRIBUTES}>`, 'g'))) {
-    for (const attribute of attributeNames(attrs).keys()) {
+    for (const [attribute, value] of attributeNames(attrs)) {
       if (/^on[a-z]+$/.test(attribute)) problems.push(`${file}: <${tag}> has the inline event handler ${attribute}. Remove it from the markup.`);
+      if (urlAttributes.has(attribute) && isJavascriptUrl(value)) {
+        problems.push(`${file}: <${tag}> has a javascript: URL in ${attribute}. Remove it from the markup.`);
+      }
     }
   }
 }
@@ -111,5 +129,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  `check-headers: ${mode} found. Every executable inline script and every inline style in ${DIST} has a hash in ${scriptDirective.name} or ${styleDirective.name}.`,
+  `check-headers: ${mode} found. Every executable inline script and every inline <style> block in ${DIST} has its SHA-256 hash in the policy.`,
 );

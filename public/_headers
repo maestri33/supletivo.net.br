@@ -1,5 +1,5 @@
-# Each executable inline script and inline style in dist needs its SHA-256 hash in the policy to pass postbuild.
-# Report-Only reports violations. Rename the header to Content-Security-Policy to enforce it.
+# Each executable inline script and each inline <style> block in dist needs its SHA-256 hash in the policy, or scripts/check-headers.mjs fails the build.
+# Report-Only logs violations in the browser console. No report endpoint is set. Rename the header to Content-Security-Policy to enforce it.
 
 /*
   Referrer-Policy: strict-origin-when-cross-origin
