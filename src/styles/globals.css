@@ -24,16 +24,30 @@
   --sky-grey: #354157;
   --manifesto-grey: #838fa7;
 
-  /* Default fallbacks before JS resize computes exact values */
-  --u: 1px;
-  --n: 1px;
-  --hfs: 96px;
-  --ic: 59.5px;
-  --pfs: 46px;
-  --sfs: 56px;
-  --mfs: 68px;
-  --camw: 280px;
+  /* Fallbacks until the script writes exact values on .tw-root. They follow
+     the viewport with the same formulas as computeMetrics in tidewell-math.ts,
+     so the page has the right sizes when the script is late or does not run. */
+  --u: min(100vw / 1440, 100vh / 800);
+  --n: clamp(0.68px, 100vw / 1440, 1.2px);
+  --hfs: min(6.8vw, 12.2vh);
+  --ic: calc(var(--hfs) * 0.62);
+  --pfs: min(3.2vw, 5.8vh);
+  --sfs: min(4vw, 7.4vh);
+  --mfs: min(4.8vw, 9.5vh);
+  --camw: min(34vw, 54vh);
   --cw: 204;
+}
+
+/* Same rule as the "mob" flag in computeMetrics: narrow and not landscape. */
+@media (max-width: 819.98px) and (max-aspect-ratio: 11/10) {
+  :root {
+    --n: min(1px, 100vw / 560);
+    --hfs: min(11vw, 8.2vh);
+    --pfs: min(7.8vw, 36px);
+    --sfs: min(8.6vw, 40px);
+    --mfs: min(10vw, 7.2vh);
+    --camw: min(80vw, 52vh);
+  }
 }
 
 *,
@@ -135,7 +149,7 @@ body.dark-nav .sb-scroll-progress {
   align-items: center;
   color: var(--ink);
   text-decoration: none;
-  opacity: 0;
+  animation: sb-intro-fade 0.22s cubic-bezier(0.215, 0.61, 0.355, 1) 0.08s backwards;
   transition: color 0.3s ease;
   flex-shrink: 0;
 }
@@ -184,8 +198,8 @@ body.dark-nav .sb-scroll-progress {
   letter-spacing: -0.005em;
   color: var(--sub-grey);
   text-decoration: none;
-  opacity: 0;
-  transform: translate3d(0, 6px, 0);
+  animation: sb-intro-rise 0.22s cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+  animation-delay: calc(0.12s + var(--i, 0) * 0.03s);
   transition: color 0.22s ease;
   cursor: pointer;
   white-space: nowrap;
@@ -209,13 +223,60 @@ body.dark-nav .sb-scroll-progress {
   font-family: inherit;
   font-size: max(13px, calc(14 * var(--n)));
   font-weight: 600;
+  text-decoration: none;
   border: none;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
   box-shadow: 0 4px 14px rgba(11, 93, 67, 0.22);
-  clip-path: inset(0 0 0 100% round calc(11 * var(--n)));
+  clip-path: inset(0 0 0 0 round calc(12 * var(--n)));
+  animation: sb-intro-wipe 0.2s cubic-bezier(0.215, 0.61, 0.355, 1) 0.16s backwards;
   transition: background-color 0.22s ease, color 0.28s ease, box-shadow 0.22s ease;
+}
+
+/* Hero and navigation intro. It runs in CSS so the offer shows from the server
+   HTML, before the script starts and when it never does. Each keyframe set has
+   only a start: the end is the element's own resting style. */
+@keyframes sb-intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sb-intro-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+@keyframes sb-intro-wipe {
+  from {
+    clip-path: inset(0 0 0 100% round calc(12 * var(--n)));
+  }
+}
+
+@keyframes sb-intro-kicker {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 8px, 0);
+  }
+}
+
+@keyframes sb-intro-actions {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 10px, 0);
+  }
+}
+
+/* The headline letters wait a moment for the script, which draws them with the
+   plane intro. With no script by then they show by themselves. */
+@keyframes sb-headline-wait {
+  0%,
+  80% {
+    opacity: 0;
+  }
 }
 
 .tw-nav-cta:hover {
@@ -370,13 +431,13 @@ body.dark-nav .tw-chapter-label {
   top: calc(27.5% - var(--hfs) * 0.84);
   left: 50%;
   margin: 0;
-  transform: translate3d(-50%, 8px, 0);
+  transform: translate3d(-50%, 0, 0);
   font-size: max(11.5px, calc(var(--hfs) * 0.155));
   font-weight: 700;
   letter-spacing: 0.22em;
   color: var(--emerald);
   white-space: nowrap;
-  opacity: 0;
+  animation: sb-intro-kicker 0.35s cubic-bezier(0.215, 0.61, 0.355, 1) 0.14s backwards;
   user-select: none;
   will-change: opacity, transform;
 }
@@ -411,14 +472,21 @@ body.dark-nav .tw-chapter-label {
   display: inline-flex;
   align-items: baseline;
   white-space: nowrap;
+  /* Centred without the script. The script then writes its own position. */
+  transform: translate3d(calc(50vw - 50%), -50%, 0);
   will-change: transform;
 }
 
 .tw-char {
   display: inline-block;
   white-space: pre;
-  opacity: 0;
+  animation: sb-headline-wait 1.2s linear;
   will-change: clip-path, opacity;
+}
+
+/* Once the script runs it owns the letters. */
+.tw-root[data-live="true"] .tw-char {
+  animation: none;
 }
 
 .tw-icon-layer {
@@ -451,20 +519,36 @@ body.dark-nav .tw-chapter-label {
   top: calc(27.5% + var(--hfs) * 0.68);
   left: 50%;
   width: min(680px, calc(100% - 36px));
-  transform: translate3d(-50%, 10px, 0);
+  transform: translate3d(-50%, 0, 0);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   gap: 13px;
-  opacity: 0;
-  pointer-events: none;
+  pointer-events: auto;
+  animation: sb-intro-actions 0.45s cubic-bezier(0.215, 0.61, 0.355, 1) 0.26s backwards;
   will-change: opacity, transform;
 }
 
 .tw-root[data-mob="true"] .sb-hero-actions {
   top: calc(25% + var(--hfs) * 0.78);
   gap: 11px;
+}
+
+/* The same phone positions before the script sets data-mob. */
+@media (max-width: 819.98px) and (max-aspect-ratio: 11/10) {
+  .tw-root:not([data-live="true"]) .sb-hero-kicker {
+    top: calc(25% - var(--hfs) * 0.96);
+  }
+
+  .tw-root:not([data-live="true"]) .tw-hero-headline {
+    top: 25%;
+  }
+
+  .tw-root:not([data-live="true"]) .sb-hero-actions {
+    top: calc(25% + var(--hfs) * 0.78);
+    gap: 11px;
+  }
 }
 
 .sb-hero-sub {
@@ -498,6 +582,7 @@ body.dark-nav .tw-chapter-label {
   font-family: inherit;
   font-size: 15px;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   box-shadow: 0 10px 24px rgba(11, 93, 67, 0.24),
     inset 0 1px 0 rgba(255, 255, 255, 0.16);
@@ -511,6 +596,9 @@ body.dark-nav .tw-chapter-label {
 }
 
 .sb-hero-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 46px;
   padding: 0 18px;
   border-radius: 11px;
@@ -520,6 +608,7 @@ body.dark-nav .tw-chapter-label {
   font-family: inherit;
   font-size: 14.5px;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
@@ -3453,8 +3542,10 @@ body.dark-nav .tw-chapter-label {
 
 /* =========================================================
    9. Reduced Motion Support
+   The same static flow serves a browser with scripting off, where nothing
+   could move the story.
    ========================================================= */
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce), (scripting: none) {
   #story {
     height: auto;
   }
@@ -3486,6 +3577,19 @@ body.dark-nav .tw-chapter-label {
 
   .tw-nav-cta {
     clip-path: none !important;
+  }
+
+  .tw-char {
+    opacity: 1 !important;
+  }
+
+  .sb-hero-kicker,
+  .sb-hero-actions,
+  .tw-logo,
+  .tw-nav-link,
+  .tw-nav-cta,
+  .tw-char {
+    animation: none !important;
   }
 
   .tw-stage {
@@ -3530,20 +3634,59 @@ body.dark-nav .tw-chapter-label {
   .tw-manifesto-stage {
     position: relative;
     height: auto;
-    overflow-x: auto;
+    overflow: visible;
   }
 
+  /* Nothing moves the manifesto sideways here, so it wraps to the width of
+     the screen and every sentence and label stays in view. */
   .tw-track {
     position: relative;
     top: auto;
     transform: none !important;
+    flex-wrap: wrap;
+    width: 100%;
     padding: 72px 24px;
+    white-space: normal;
+  }
+
+  /* The second label hangs below the intro. The margin keeps it off the next
+     row. */
+  .tw-m-intro {
+    max-width: 100%;
+    margin-bottom: calc(var(--mfs) * 0.4);
+  }
+
+  .tw-m-intro-row {
+    flex-wrap: wrap;
+  }
+
+  /* Letters are separate boxes for the reveal. As plain inline text they
+     break only at the spaces. */
+  .tw-m-word {
+    display: block;
+    white-space: normal;
+  }
+
+  .tw-m-char {
+    display: inline;
+  }
+
+  .tw-track-spacer {
+    display: none;
   }
 
   .tw-m-char,
   .tw-m-pop {
     opacity: 1 !important;
     transform: none !important;
+  }
+}
+
+/* The photo cards are placed by the script. Without it they would be an empty
+   gap holding buttons nobody can see. */
+@media (scripting: none) {
+  .tw-cards {
+    display: none;
   }
 }
 
