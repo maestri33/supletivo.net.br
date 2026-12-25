@@ -25,9 +25,10 @@ import { LEGAL_LAST_UPDATED } from '../lib/legal';
     </li>
     <li>
       <strong>Dados de pré-matrícula:</strong> no formulário deste site você
-      informa WhatsApp, CPF e e-mail. A nossa API envia o CPF informado ao
-      serviço de consulta de CPF CPFHub, para encontrar o nome do cadastro.
-      Se essa consulta estiver indisponível, o formulário pede o seu nome.
+      informa WhatsApp, CPF e e-mail. O nosso sistema envia o CPF informado ao
+      CPFHub, um serviço de consulta de CPF, para buscar o seu nome, a sua data
+      de nascimento e o seu sexo. Se essa consulta estiver indisponível, o
+      formulário pede o seu nome.
       Esses dados são usados para a sua inscrição, a emissão da certificação
       e a comunicação sobre o curso.
     </li>
@@ -50,8 +51,8 @@ import { LEGAL_LAST_UPDATED } from '../lib/legal';
       insere um script de medição (Web Analytics) nas páginas. Segundo a
       <a href="https://developers.cloudflare.com/web-analytics/data-metrics/core-web-vitals/">documentação
       da Cloudflare</a>, esse script não usa cookies nem armazenamento local
-      para coletar as métricas e não identifica o visitante pelo endereço IP,
-      pelo tipo de navegador ou por outro dado.
+      para coletar as métricas. Ele também não identifica o visitante pelo
+      endereço IP, pelo tipo de navegador ou por outro dado.
     </li>
   </ul>
 
