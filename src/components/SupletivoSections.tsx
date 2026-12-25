@@ -26,6 +26,8 @@ import {
   type AgeBracket,
   type StoryCardCategory,
 } from '../lib/supletivo-data';
+import { PHOTO_SIZES } from '../lib/photos';
+import { TilePhoto } from './Photo';
 import {
   cardOfferLabel,
   usePricing,
@@ -206,14 +208,14 @@ export function StoryCardExplorerModal({
 
         <div className="sb-drawer-body">
           <div className="sb-showcase-panel">
-            <div
-              className="sb-showcase-art"
-              style={{
-                backgroundImage: `url("${selected.url}")`,
-                backgroundPosition: `${selected.col * 100}% ${selected.row * 100}%`,
-              }}
-              aria-label={selected.title}
-            >
+            <div className="sb-showcase-art" aria-label={selected.title}>
+              <TilePhoto
+                key={selected.id}
+                sheet={selected.url}
+                col={selected.col}
+                row={selected.row}
+                sizes={PHOTO_SIZES.showcase}
+              />
               <span className="sb-art-index">
                 {String(selected.index + 1).padStart(2, '0')} / 12
               </span>
@@ -295,13 +297,14 @@ export function StoryCardExplorerModal({
                   className={`sb-thumb-card${isSelected ? ' is-selected' : ''}`}
                   onClick={() => onSelectIndex(item.index)}
                 >
-                  <span
-                    className="sb-thumb-img"
-                    style={{
-                      backgroundImage: `url("${item.url}")`,
-                      backgroundPosition: `${item.col * 100}% ${item.row * 100}%`,
-                    }}
-                  />
+                  <span className="sb-thumb-img">
+                    <TilePhoto
+                      sheet={item.url}
+                      col={item.col}
+                      row={item.row}
+                      sizes={PHOTO_SIZES.thumb}
+                    />
+                  </span>
                   <span className="sb-thumb-caption">
                     <span className="sb-thumb-title">{item.title}</span>
                     <span className="sb-thumb-sub">{item.tag}</span>
@@ -566,13 +569,16 @@ export function SupletivoConversionSections({
               <div className="ed-decl-photo-strip">
                 <div
                   className="ed-decl-photo"
-                  style={{
-                    backgroundImage: `url("${SUPLETIVO_ASSETS.gridA}")`,
-                    backgroundPosition: '100% 100%',
-                  }}
                   role="img"
                   aria-label="Envelope oficial de diploma com selo dourado em alto relevo"
-                />
+                >
+                  <TilePhoto
+                    sheet={SUPLETIVO_ASSETS.gridA}
+                    col={1}
+                    row={1}
+                    sizes={PHOTO_SIZES.declaration}
+                  />
+                </div>
                 <div className="ed-decl-photo-meta">
                   <strong>Certificação com registro público</strong>
                   <span>
@@ -625,13 +631,16 @@ export function SupletivoConversionSections({
                     exit={{ opacity: 0, scale: 0.98 }}
                     transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                     className="ed-photo-canvas"
-                    style={{
-                      backgroundImage: `url("${currentStep.photoUrl}")`,
-                      backgroundPosition: `${currentStep.col * 100}% ${currentStep.row * 100}%`,
-                    }}
                     role="img"
                     aria-label={currentStep.caption}
-                  />
+                  >
+                    <TilePhoto
+                      sheet={currentStep.photoUrl}
+                      col={currentStep.col}
+                      row={currentStep.row}
+                      sizes={PHOTO_SIZES.stepCanvas}
+                    />
+                  </motion.div>
                 </AnimatePresence>
                 <div className="ed-photo-scrim" aria-hidden="true" />
                 <div className="ed-photo-overlay">
@@ -730,13 +739,14 @@ export function SupletivoConversionSections({
                     onClick={() => onOpenExplorer(student.cardIndex)}
                     aria-label={`Ler história completa de ${student.name}`}
                   >
-                    <span
-                      className="ed-portrait-img"
-                      style={{
-                        backgroundImage: `url("${student.photoUrl}")`,
-                        backgroundPosition: `${student.col * 100}% ${student.row * 100}%`,
-                      }}
-                    />
+                    <span className="ed-portrait-img">
+                      <TilePhoto
+                        sheet={student.photoUrl}
+                        col={student.col}
+                        row={student.row}
+                        sizes={PHOTO_SIZES.portrait}
+                      />
+                    </span>
                     <span className="ed-portrait-scrim" aria-hidden="true" />
                     <span className="ed-portrait-top-meta">
                       <span>0{idx + 1}</span>
@@ -1121,13 +1131,16 @@ export function SupletivoConversionSections({
               <div className="ed-enroll-photo-wrap">
                 <div
                   className="ed-enroll-photo"
-                  style={{
-                    backgroundImage: `url("${SUPLETIVO_ASSETS.gridC}")`,
-                    backgroundPosition: '0% 0%',
-                  }}
                   role="img"
                   aria-label="Diploma oficial enrolado com laço verde esmeralda e selo dourado"
-                />
+                >
+                  <TilePhoto
+                    sheet={SUPLETIVO_ASSETS.gridC}
+                    col={0}
+                    row={0}
+                    sizes={PHOTO_SIZES.enroll}
+                  />
+                </div>
                 <span className="ed-enroll-photo-tag">
                   DIPLOMA VÁLIDO EM TODO O BRASIL
                 </span>
