@@ -1,6 +1,5 @@
-# Response headers for the apex (Workers static assets). Syntax: https://developers.cloudflare.com/workers/static-assets/headers/
-# Each inline <script> and <style> in dist needs its sha256 in the policy, or scripts/check-headers.mjs fails the build. Report-Only blocks nothing; rename the header to Content-Security-Policy to enforce.
-# The last style hash is for src/layouts/Article.astro. style-src-attr 'unsafe-inline' is for React style attributes, which run no code.
+# Each executable inline script and inline style in dist needs its SHA-256 hash in the policy to pass postbuild.
+# Report-Only reports violations. Rename the header to Content-Security-Policy to enforce it.
 
 /*
   Referrer-Policy: strict-origin-when-cross-origin

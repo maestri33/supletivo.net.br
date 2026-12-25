@@ -1,5 +1,5 @@
-// Fails the build when an inline <script> or <style> in dist has no sha256 in the policy header of public/_headers, in the directive that governs it.
-// Without it, an Astro upgrade that changes an inline script makes the browser block it and the page stops hydrating. Run after `astro build`.
+// After astro build, reject missing inline hashes, inline event handlers, and script sources containing * or 'unsafe-inline' tokens.
+// Browsers report inline violations in Report-Only mode and block them when the policy enforces.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,7 +26,7 @@ const sha256 = (text) => `'sha256-${createHash('sha256').update(text, 'utf8').di
 if (!existsSync(HEADERS_FILE)) fail(`${HEADERS_FILE} not found. Run from the repository root.`);
 if (!existsSync(DIST)) fail(`${DIST}/ not found. Run \`astro build\` first.`);
 
-// Exactly one policy header: an enforcing one or a report-only one, never both and never a per-path variant.
+// The file must contain exactly one policy header.
 const policyLines = readFileSync(HEADERS_FILE, 'utf8')
   .split('\n')
   .map((line) => line.trim())
@@ -92,24 +92,21 @@ for (const file of htmlFiles(DIST)) {
       if (name === 'script' && (attributes.has('src') || dataBlock.test((attributes.get('type') ?? '').trim()))) continue;
       const hash = sha256(body);
       if (!directive.tokens.includes(hash)) {
-        problems.push(`${file}: inline ${name} ${hash} is not in ${directive.name}`);
+        problems.push(`${file}: inline ${name} ${hash} is missing. Add the hash to ${directive.name} in ${HEADERS_FILE}.`);
       }
     }
   }
-  // Inline event handlers (onclick="...") are blocked by this policy, so a built page must not have any.
+  // Report-Only reports inline event handlers such as onclick. An enforcing policy blocks them.
   const markup = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
   for (const [, tag, attrs] of markup.matchAll(new RegExp(String.raw`<([a-zA-Z][^\s>/]*)${ATTRIBUTES}>`, 'g'))) {
     for (const attribute of attributeNames(attrs).keys()) {
-      if (/^on[a-z]+$/.test(attribute)) problems.push(`${file}: <${tag}> has the inline event handler ${attribute}`);
+      if (/^on[a-z]+$/.test(attribute)) problems.push(`${file}: <${tag}> has the inline event handler ${attribute}. Remove it from the markup.`);
     }
   }
 }
 
 if (problems.length > 0) {
-  console.error(
-    `check-headers: the ${mode} of ${HEADERS_FILE} does not cover the built pages. ` +
-      'Paste each missing hash into script-src or style-src-elem on the policy line of public/_headers; remove event handlers from the markup:',
-  );
+  console.error(`check-headers: the ${mode} of ${HEADERS_FILE} does not cover the built pages.`);
   for (const line of problems) console.error(`  ${line}`);
   process.exit(1);
 }
