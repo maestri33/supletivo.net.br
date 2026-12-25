@@ -1,4 +1,4 @@
-// Postbuild requires HTML in dist and one CSP header under /* with unique directives. It rejects *, 'unsafe-inline' and scheme-only sources in script-src and script-src-elem.
+// This postbuild check requires HTML in dist and one CSP header under /* that lists each directive once. It rejects *, 'unsafe-inline' and scheme-only sources in script-src and script-src-elem.
 // It fails the build on missing hashes for executable inline scripts or <style> blocks, inline event handlers and javascript: URLs, including srcset candidates.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -80,7 +80,33 @@ function* elements(node) {
   for (const child of node.content?.childNodes ?? node.childNodes ?? []) yield* elements(child);
 }
 
+function* pageElements(html) {
+  const options = { sourceCodeLocationInfo: true };
+  let hasNoscript = false;
+  for (const element of elements(parse(html, options))) {
+    if (element.tagName === 'noscript') hasNoscript = true;
+    yield element;
+  }
+  if (!hasNoscript) return;
+
+  // With scripting disabled, noscript can contribute styles in both the head and the body.
+  for (const element of elements(parse(html, { ...options, scriptingEnabled: false }))) {
+    if (element.tagName === 'style') yield element;
+  }
+}
+
+// HTML JSON data blocks (type="application/json" or "application/ld+json") do not execute and script-src does not govern them.
 const dataBlock = /^application\/(ld\+)?json$/i;
+function needsScriptHash(element) {
+  const { attrs, namespaceURI } = element;
+  if (namespaceURI === 'http://www.w3.org/2000/svg') {
+    return !attrs.some(({ name, namespace }) => name === 'href' && (!namespace || namespace === 'http://www.w3.org/1999/xlink'));
+  }
+  if (namespaceURI === 'http://www.w3.org/1999/xhtml') {
+    return !attrs.some(({ name, value }) => name === 'src' || (name === 'type' && dataBlock.test(value.trim())));
+  }
+  return true;
+}
 const urlAttributes = new Set(['href', 'xlink:href', 'src', 'action', 'formaction', 'poster', 'cite', 'background']);
 const isJavascriptUrl = (url) => /^[\u0000-\u0020]*javascript:/i.test(url.replace(/[\t\n\r]/g, ''));
 
@@ -109,34 +135,33 @@ function* srcsetUrls(input) {
 
 const files = htmlFiles(DIST);
 if (!files.length) fail(`${DIST}/ contains no HTML files. Run \`astro build\` again and check its output.`);
-const problems = [];
+const problems = new Set();
 for (const file of files) {
-  const document = parse(readFileSync(file, 'utf8'), { sourceCodeLocationInfo: true });
-  for (const element of elements(document)) {
+  for (const element of pageElements(readFileSync(file, 'utf8'))) {
     const { tagName: tag, attrs } = element;
     const where = `${file}:${element.sourceCodeLocation?.startLine ?? 1}`;
     for (const { name, prefix, value } of attrs) {
       const attribute = prefix ? `${prefix}:${name}` : name;
-      if (/^on[a-z]+$/.test(attribute)) problems.push(`${where}: <${tag}> has the inline event handler ${attribute}. Remove it from the markup.`);
+      if (/^on[a-z]+$/.test(attribute)) problems.add(`${where}: <${tag}> has the inline event handler ${attribute}. Remove it from the markup.`);
       const isSrcset = attribute === 'srcset' && (tag === 'img' || tag === 'source');
       const isUrl = urlAttributes.has(attribute) || (tag === 'object' && attribute === 'data');
       if ((isUrl && isJavascriptUrl(value)) || (isSrcset && [...srcsetUrls(value)].some(isJavascriptUrl))) {
-        problems.push(`${where}: <${tag}> has a javascript: URL in ${attribute}. Remove it from the markup.`);
+        problems.add(`${where}: <${tag}> has a javascript: URL in ${attribute}. Remove it from the markup.`);
       }
     }
 
     if (tag !== 'style' && tag !== 'script') continue;
-    if (tag === 'script' && attrs.some(({ name, value }) => name === 'src' || (name === 'type' && dataBlock.test(value.trim())))) continue;
+    if (tag === 'script' && !needsScriptHash(element)) continue;
     const directive = tag === 'script' ? scriptDirective : styleDirective;
     const body = element.childNodes.filter((node) => node.nodeName === '#text').map((node) => node.value).join('');
     const hash = sha256(body);
     if (!directive.tokens.includes(hash)) {
-      problems.push(`${where}: inline ${tag} ${hash} is missing. Add the hash to ${directive.name} in ${HEADERS_FILE}.`);
+      problems.add(`${where}: inline ${tag} has no hash in ${directive.name}. Add ${hash} to ${directive.name} in ${HEADERS_FILE}.`);
     }
   }
 }
 
-if (problems.length > 0) {
+if (problems.size > 0) {
   console.error(`check-headers: CSP or markup checks failed for pages in ${DIST}.`);
   for (const line of problems) console.error(`  ${line}`);
   process.exit(1);
