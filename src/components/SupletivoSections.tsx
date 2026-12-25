@@ -525,7 +525,7 @@ export function SupletivoConversionSections({
 
             {/* Right: Tactile Official Declaration Document + Overlapping 35mm Wax-Seal Photo */}
             <div className="ed-elig-right">
-              {/* No entrance on first render, so the server HTML shows the result at rest. */}
+              {/* No entrance on first render, so the server HTML shows the eligibility result at rest. */}
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={eligibility.bracket}
@@ -738,7 +738,7 @@ export function SupletivoConversionSections({
                     type="button"
                     className="ed-portrait-photo-btn"
                     onClick={() => onOpenExplorer(student.cardIndex)}
-                    aria-label={`0${idx + 1} ${student.location} ${student.name} ${student.age} · ${student.achievement}. Ler história completa`}
+                    aria-label={`0${idx + 1}, ${student.location.replace(' · ', ', ')}, ${student.name}, ${student.age}, ${student.achievement}. Ler história completa`}
                   >
                     <span className="ed-portrait-img">
                       <TilePhoto

@@ -1506,7 +1506,7 @@ export default function TidewellStory() {
                   }}
                   type="button"
                   className="tw-card"
-                  aria-label={`${String(card.index + 1).padStart(2, '0')} ${card.shortLabel}. ${card.title}: clique para ver detalhes`}
+                  aria-label={`${String(card.index + 1).padStart(2, '0')} ${card.shortLabel}. Ver detalhes`}
                   title={card.title}
                   onClick={() => openExplorerCard(card.index)}
                 >
