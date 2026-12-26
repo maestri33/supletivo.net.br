@@ -3937,7 +3937,8 @@ body.dark-nav .tw-chapter-label {
     border-radius: 18px;
   }
 
-  .ed-modal-title {
+  .ed-modal-title,
+  .ed-proto-title {
     font-size: 23px;
   }
 

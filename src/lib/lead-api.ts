@@ -12,8 +12,8 @@ const REQUEST_TIMEOUT_MS = 15000;
 // The API retries the CPF lookup by itself, so a register call can run longer than a plain write, and this limit
 // can be shorter than the API's own worst case.
 const REGISTER_TIMEOUT_MS = 25000;
-// The second attempt follows only a refused CPF lookup (code CPFHUB_UNAVAILABLE). It gets a shorter
-// wait: a visitor who is stuck behind a blocked dialog should reach the lead fallback soon.
+// The retry waits less than the first call: the modal cannot be closed while a request runs, and the lead fallback
+// comes next.
 const REGISTER_RETRY_TIMEOUT_MS = 12000;
 // The only answer the browser repeats: the API sends this code before it creates the checkout or writes
 // the account, so nothing was stored.
@@ -45,6 +45,11 @@ export type RegisterResult =
       /** Set when the phone already has an account, so the modal can offer the way to the portal login. */
       portalLoginUrl?: string;
     }
+  /**
+   * The CPF lookup was refused twice ('refused': nothing was written), or the API failed or did not answer
+   * ('uncertain': the account may already exist). The lead write that follows is safe in both cases, because the
+   * API finds the existing user.
+   */
   | { status: 'lookup_unavailable'; reason: 'refused' | 'uncertain' };
 
 const GENERIC_ERROR =
@@ -120,15 +125,10 @@ function isServerFailure(answer: ApiAnswer): boolean {
 }
 
 /**
- * Registers the enrollment on the Supletivo API (POST /v1/auth/register). The API finds the name from the CPF,
- * so the body carries no name.
- *
- * Only a refused CPF lookup (code CPFHUB_UNAVAILABLE) is repeated, once with the same body: the API sends that
- * answer before it writes anything, so the repeat cannot hit an account the first request created. A timeout, a
- * network failure or any other server error is not repeated, because the API may have finished the write after
- * the browser stopped waiting, and the repeat would then be refused as a phone that is already registered. Those
- * cases, like a second refused lookup, return `lookup_unavailable`, and the caller falls back to `submitLead`
- * with the same contact details.
+ * Registers the enrollment (POST /v1/auth/register); the API finds the name from the CPF, so the body carries no name.
+ * Only a refused CPF lookup is repeated, once: the API answers it before writing anything. A timeout or other server
+ * error is not repeated, because the write may have finished and the repeat would be refused as an existing phone.
+ * Those cases and a second refusal return `lookup_unavailable`; the caller then falls back to `submitLead`.
  */
 export async function registerEnrollment(
   input: Readonly<LeadSubmission>,

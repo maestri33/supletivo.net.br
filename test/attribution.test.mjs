@@ -18,6 +18,8 @@ beforeEach(() => {
   };
 });
 
+const stash = (data, ts = Date.now()) => cookies.set('supletivo.attr', encodeURIComponent(JSON.stringify({ ...data, ts })));
+
 test('explicit URL referral replaces the shared referral and survives a clean visit', () => {
   cookies.set('sb_ref', 'from-www');
   assert.deepEqual(captureAttribution(''), { ref: 'from-www' });
@@ -26,18 +28,46 @@ test('explicit URL referral replaces the shared referral and survives a clean vi
   assert.equal(decodeURIComponent(cookies.get('sb_ref')), 'partner:@-2');
 });
 
-test('invalid URL and stored referrals are ignored', () => {
+test('referrals are trimmed and invalid ones are ignored, as on www', () => {
   cookies.set('sb_ref', 'bad%20value');
-  for (const ref of ['bad%2Fvalue', 'a'.repeat(65), '%20abc']) {
+  for (const ref of ['bad%00value', 'a'.repeat(65), '%20', 'bad value']) {
     assert.deepEqual(captureAttribution('?ref=' + ref), {});
   }
   assert.equal(values.size, 0);
+  assert.deepEqual(captureAttribution('?ref=%20abc'), { ref: 'abc' });
 });
 
-test('first campaign survives later visits, including when only shared cookies remain', () => {
+test('a new explicit referral replaces the whole stored attribution, as on www', () => {
+  stash({ ref: 'a', utm_source: 'google' });
+  assert.deepEqual(captureAttribution('?ref=b&utm_source=fb'), { ref: 'b', utm_source: 'fb' });
+  assert.deepEqual(captureAttribution(''), { ref: 'b', utm_source: 'fb' });
+});
+
+test('a stored referral keeps the stored campaign and ignores new campaign fields, as on www', () => {
+  stash({ ref: 'a', utm_source: 'google' });
+  assert.deepEqual(captureAttribution('?utm_source=fb&gclid=g'), { ref: 'a', utm_source: 'google' });
+  assert.equal(values.size, 0);
+});
+
+test('without a referral the latest campaign wins, as on www', () => {
   captureAttribution('?utm_source=x&fbclid=abc&email=private&cpf=private');
-  values.clear();
-  assert.deepEqual(captureAttribution('?utm_source=y'), { utm_source: 'x', fbclid: 'abc' });
-  assert.deepEqual(captureAttribution(''), { utm_source: 'x', fbclid: 'abc' });
+  assert.deepEqual(captureAttribution('?utm_source=y'), { utm_source: 'y', fbclid: 'abc' });
+  assert.deepEqual(captureAttribution(''), { utm_source: 'y', fbclid: 'abc' });
   assert.ok(!decodeURIComponent(cookies.get('supletivo.attr')).includes('private'));
+});
+
+test('the stored blob wins over the shared referral cookie; the shared one fills a missing referral', () => {
+  stash({ ref: 'blob' });
+  cookies.set('sb_ref', 'shared');
+  assert.deepEqual(captureAttribution(''), { ref: 'blob' });
+  stash({ utm_source: 'x' });
+  assert.deepEqual(captureAttribution(''), { utm_source: 'x', ref: 'shared' });
+});
+
+test('campaign values main kept are kept: inner spaces, accents and long click ids up to 255', () => {
+  const long = 'f'.repeat(130);
+  const result = captureAttribution('?utm_campaign=black%20friday&utm_term=a%C3%A7%C3%A3o&fbclid=' + long + '&gclid=' + 'g'.repeat(300));
+  assert.deepEqual(result, {
+    utm_campaign: 'black friday', utm_term: 'ação', fbclid: long, gclid: 'g'.repeat(255),
+  });
 });

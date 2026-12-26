@@ -1,4 +1,5 @@
-"""Run after npm run build with Python Playwright and Chromium installed."""
+"""Browser check of the enrollment modal against the built `dist/`, with the API stubbed.
+Run `npm run build` first, then `python test/enrollment_browser.py <screenshot-directory>` (needs Python Playwright and Chromium)."""
 import json
 import sys
 from functools import partial
@@ -15,10 +16,68 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+REGISTER = "/v1/auth/register"
+LEAD = "/v1/leads"
+CPF_DOWN = (503, {"code": "CPFHUB_UNAVAILABLE"})
+CHECKOUT = (200, {"checkout_url": "https://checkout.invalid/test"})
+SERVER_ERROR = (502, {})
+LEAD_UNAVAILABLE = (503, {})
+LINK_MISSING = "Recebemos seus dados, mas não conseguimos mostrar o link de pagamento aqui."
+LINK_NOT_CREATED = "Recebemos seus dados, mas não conseguimos criar o link de pagamento."
+# Answers per path, used in order; a path with none left answers 200 with an empty body.
+SCENARIOS = {
+    "registered": {REGISTER: [CHECKOUT]},
+    "uncertain": {REGISTER: [SERVER_ERROR]},
+    "refused": {REGISTER: [CPF_DOWN, CPF_DOWN]},
+    # The lead write fails once, so the second click repeats only the lead write.
+    "retry": {REGISTER: [SERVER_ERROR], LEAD: [LEAD_UNAVAILABLE]},
+    # After the failed lead write the dialog is closed and reopened: the registration must run again.
+    "reopen": {REGISTER: [SERVER_ERROR, CHECKOUT], LEAD: [LEAD_UNAVAILABLE]},
+    # A 2xx answer whose checkout URL is not https cannot be opened by the page.
+    "no_url": {REGISTER: [(200, {"checkout_url": "http://insecure.invalid/pay"})]},
+    "lead_refused": {REGISTER: [SERVER_ERROR],
+                     LEAD: [(422, {"message": "Informe um endereço de e-mail válido."})]},
+}
+EXPECTED_PATHS = {
+    "registered": [REGISTER], "uncertain": [REGISTER, LEAD], "refused": [REGISTER, REGISTER, LEAD],
+    "retry": [REGISTER, LEAD, LEAD], "reopen": [REGISTER, LEAD, REGISTER], "no_url": [REGISTER],
+    "lead_refused": [REGISTER, LEAD],
+}
+ATTRIBUTED = {"phone": "11000000000", "cpf": "00000000191",
+              "email": "fixture@example.invalid", "ref": "abc", "utm_source": "x"}
+
+
+def line_count(heading):
+    return heading.evaluate("""el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set(Array.from(range.getClientRects(), rect => Math.round(rect.top))).size;
+    }""")
+
+
+def check_confirmation(page, result, width, title, text, link):
+    heading = result.get_by_role("heading", level=2)
+    expect(heading).to_have_text(title)
+    expect(result.get_by_role("heading", level=3)).to_have_count(0)
+    expect(result.locator("p.ed-proto-desc")).to_have_text(text)
+    # Focus lands on the heading, which carries the outcome text as its description.
+    expect(heading).to_be_focused()
+    described = heading.get_attribute("aria-describedby")
+    assert page.locator("#" + described).inner_text() == text
+    expect(page.get_by_role("dialog")).to_have_attribute("aria-labelledby", heading.get_attribute("id"))
+    if link:
+        expect(result.get_by_role("link")).to_have_attribute("href", link)
+    else:
+        expect(result.get_by_role("link")).to_have_count(0)
+    if width == 360:
+        assert line_count(heading) <= 2, "the confirmation title must not break into 3 lines at 360px"
+
+
 def exercise(browser, origin, width, outcome, screenshots):
     context = browser.new_context(viewport={"width": width, "height": 800},
                                   reduced_motion="reduce", service_workers="block")
     requests = []
+    plan = {path: list(answers) for path, answers in SCENARIOS[outcome].items()}
 
     def route_request(route):
         req = route.request
@@ -29,22 +88,16 @@ def exercise(browser, origin, width, outcome, screenshots):
             return route.abort()
         if req.method == "POST":
             requests.append((url.path, req.post_data_json))
-        status, body = 200, {}
-        if url.path == "/v1/auth/register":
-            if outcome == "registered":
-                body = {"checkout_url": "https://checkout.invalid/test"}
-            elif outcome == "refused":
-                status, body = 503, {"code": "CPFHUB_UNAVAILABLE"}
-            else:
-                status = 502
-        if url.path == "/v1/leads" and outcome == "retry" and len(requests) == 2:
-            status = 503
+        status, body = plan.get(url.path, []).pop(0) if plan.get(url.path) else (200, {})
+        if outcome in ("registered", "reopen") and url.path == REGISTER:
+            page.wait_for_timeout(500)  # keeps the pending state on screen long enough to read it
         route.fulfill(status=status, content_type="application/json", body=json.dumps(body))
 
     context.route("**/*", route_request)
     page = context.new_page()
     page.goto(origin + "/?ref=abc&utm_source=x")
     page.wait_for_function("localStorage.getItem('sb_attribution') !== null")
+    # A clean visit after a reload proves the attribution comes from storage, not from the URL.
     page.goto(origin + "/")
     page.reload()
     page.get_by_test_id("enrollment-open").click()
@@ -52,32 +105,42 @@ def exercise(browser, origin, width, outcome, screenshots):
                          ("email", "fixture@example.invalid")]:
         page.get_by_test_id("enrollment-" + field).fill(value)
         page.get_by_test_id("enrollment-next").click()
-    if outcome == "retry":
-        expect(page.get_by_test_id("enrollment-submit-error")).to_be_visible()
-        page.get_by_test_id("enrollment-next").click()
+        if field == "email" and outcome == "registered":
+            # One announcement while pending: the status region, not the button label.
+            expect(page.get_by_role("status")).to_have_text("Enviando seus dados. Pode levar até um minuto.")
+            expect(page.get_by_test_id("enrollment-next")).to_have_text("Enviar pré-matrícula")
     result = page.get_by_test_id("enrollment-success")
-    expect(result).to_be_visible()
-    expect(page.get_by_test_id("enrollment-name")).to_have_count(0)
-    register = "/v1/auth/register"
-    lead = "/v1/leads"
-    expected = [register] if outcome == "registered" else (
-        [register, register, lead] if outcome == "refused" else [register, lead])
-    if outcome == "retry":
-        expected.append(lead)
-    assert [path for path, _ in requests] == expected
-    for _, payload in requests:
-        assert payload == {"phone": "11000000000", "cpf": "00000000191",
-                           "email": "fixture@example.invalid", "ref": "abc", "utm_source": "x"}
-    if outcome == "registered":
-        expect(result.get_by_role("heading")).to_have_text("Pré-matrícula registrada")
-        expect(result.get_by_role("link")).to_have_attribute("href", "https://checkout.invalid/test")
+    if outcome in ("retry", "reopen"):
+        error = page.get_by_test_id("enrollment-submit-error")
+        expect(error).to_be_visible()
+        # The general error is part of the field's description.
+        assert error.get_attribute("id") in page.get_by_test_id("enrollment-email").get_attribute(
+            "aria-describedby").split()
+        if outcome == "reopen":
+            page.keyboard.press("Escape")
+            expect(page.get_by_test_id("enrollment-modal")).to_have_count(0)
+            page.get_by_test_id("enrollment-open").click()
+            expect(page.get_by_test_id("enrollment-email")).to_have_value("fixture@example.invalid")
+        page.get_by_test_id("enrollment-next").click()
+    if outcome == "lead_refused":
+        expect(page.get_by_test_id("enrollment-field-error")).to_have_text("Informe um endereço de e-mail válido.")
+        expect(result).to_have_count(0)
     else:
-        expect(result.get_by_role("heading")).to_have_text("Interesse recebido")
-        suffix = "não foi criado." if outcome == "refused" else "não está disponível aqui."
-        expect(result).to_contain_text("Seu cadastro foi recebido. O link de pagamento ainda " + suffix)
-        expect(result.get_by_role("link")).to_have_count(0)
+        expect(result).to_be_visible()
+        expect(page.get_by_test_id("enrollment-name")).to_have_count(0)
+        if outcome in ("registered", "reopen"):
+            check_confirmation(page, result, width, "Pré-matrícula registrada",
+                               "Seu link de pagamento está disponível abaixo.", "https://checkout.invalid/test")
+        elif outcome == "no_url":
+            check_confirmation(page, result, width, "Pré-matrícula registrada", LINK_MISSING, None)
+        else:
+            check_confirmation(page, result, width, "Dados recebidos",
+                               LINK_NOT_CREATED if outcome == "refused" else LINK_MISSING, None)
+    assert [path for path, _ in requests] == EXPECTED_PATHS[outcome]
+    for _, payload in requests:
+        assert payload == ATTRIBUTED
     page.screenshot(path=screenshots / f"{outcome}-{width}.png", animations="disabled")
-    print(f"PASS {outcome} at {width}px: {expected}")
+    print(f"PASS {outcome} at {width}px: {EXPECTED_PATHS[outcome]}")
     context.close()
 
 
@@ -91,7 +154,7 @@ if __name__ == "__main__":
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
             for width in (360, 1280):
-                for outcome in ("registered", "uncertain", "refused", "retry"):
+                for outcome in SCENARIOS:
                     exercise(browser, f"http://127.0.0.1:{server.server_port}", width, outcome, screenshots)
             browser.close()
         server.shutdown()
