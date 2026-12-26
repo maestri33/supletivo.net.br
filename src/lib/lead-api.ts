@@ -1,4 +1,5 @@
 import { API_BASE_URL } from './api-base';
+import { parsePricing, type PricingTable } from './pricing';
 import { captureAttribution } from './attribution';
 import {
   extractBrazilPhoneDigits,
@@ -25,7 +26,7 @@ export type LeadSubmission = EnrollmentFormInput;
 
 /** Result of the fallback write (POST /v1/leads), used only after the registration could not be completed. */
 export type LeadSubmitResult =
-  | { ok: true }
+  | { ok: true; pricingSnapshot: PricingTable | null }
   /** `field` tells the modal which card the API message belongs to, when the API pointed at one. */
   | { ok: false; message: string; field?: EnrollmentFieldId };
 
@@ -165,7 +166,9 @@ export async function registerEnrollment(
 
 export async function submitLead(input: Readonly<LeadSubmission>): Promise<LeadSubmitResult> {
   const answer = await postJson('/v1/leads', enrollmentPayload(input), REQUEST_TIMEOUT_MS);
-  if (answer.status >= 200 && answer.status < 300) return { ok: true };
+  if (answer.status >= 200 && answer.status < 300) {
+    return { ok: true, pricingSnapshot: parsePricing(answer.body.pricing_snapshot) };
+  }
 
   const apiMessage = answer.body.message ?? answer.body.error;
   if (answer.status >= 400 && answer.status < 500 && typeof apiMessage === 'string') {

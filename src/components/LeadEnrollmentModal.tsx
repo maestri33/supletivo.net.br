@@ -11,12 +11,13 @@ import {
   type EnrollmentFieldId,
   type EnrollmentFormInput,
 } from '../lib/supletivo-data';
-import { registerEnrollment, submitLead } from '../lib/lead-api';
+import { buildOffer, pixOfferLabel, type Offer } from '../lib/pricing';
+import { registerEnrollment, submitLead, type RegisterResult } from '../lib/lead-api';
 
 /** What the visitor is told after the API accepted the data; each kind says only what that path really does. */
 type EnrollmentConfirmation =
   | { kind: 'registered'; checkoutUrl: string | null }
-  | { kind: 'lead'; reason: 'refused' | 'uncertain' };
+  | { kind: 'lead'; reason: 'refused' | 'uncertain'; offer: Offer | null };
 
 type FieldErrors = Partial<Record<EnrollmentFieldId, string>>;
 
@@ -42,6 +43,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fallback, setFallback] = useState<Extract<RegisterResult, { status: 'lookup_unavailable' }> | null>(null);
   const [isRetrying, setIsRetrying] = useState(false);
   // Set when the phone already has an account, to offer the way to the portal login under the error.
   const [portalLoginUrl, setPortalLoginUrl] = useState<string | null>(null);
@@ -67,6 +69,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
     setSubmitError(null);
     setPortalLoginUrl(null);
     setConfirmation(null);
+    setFallback(null);
   };
 
   const requestClose = () => {
@@ -190,16 +193,17 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
     setPortalLoginUrl(null);
     setIsSubmitting(true);
 
-    const registration = await registerEnrollment(sent, { onRetry: () => setIsRetrying(true) });
+    const registration = fallback ?? await registerEnrollment(sent, { onRetry: () => setIsRetrying(true) });
     setIsRetrying(false);
     if (registration.status === 'lookup_unavailable') {
       const lead = await submitLead(sent);
       setIsSubmitting(false);
       if (!lead.ok) {
+        setFallback(registration);
         showRefusal(lead.message, lead.field);
         return;
       }
-      setConfirmation({ kind: 'lead', reason: registration.reason });
+      setConfirmation({ kind: 'lead', reason: registration.reason, offer: buildOffer(lead.pricingSnapshot) });
       return;
     }
     setIsSubmitting(false);
@@ -279,6 +283,16 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
                   ? 'Seu cadastro foi recebido. O link de pagamento ainda não foi criado.'
                   : 'Seu cadastro foi recebido. O link de pagamento ainda não está disponível aqui.'}
             </p>
+
+            {confirmation.kind === 'lead' && confirmation.offer && (
+              <div className="ed-proto-table ed-proto-table-single" data-testid="enrollment-offer">
+                <div>
+                  <span>Oferta para você</span>
+                  <strong>{pixOfferLabel(confirmation.offer)}</strong>
+                  <small>ou parcelado no cartão</small>
+                </div>
+              </div>
+            )}
 
             <div className="ed-modal-actions">
               {confirmation.kind === 'registered' && confirmation.checkoutUrl && (

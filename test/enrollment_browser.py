@@ -37,6 +37,8 @@ def exercise(browser, origin, width, outcome, screenshots):
                 status, body = 503, {"code": "CPFHUB_UNAVAILABLE"}
             else:
                 status = 502
+        if url.path == "/v1/leads" and outcome == "retry" and len(requests) == 2:
+            status = 503
         route.fulfill(status=status, content_type="application/json", body=json.dumps(body))
 
     context.route("**/*", route_request)
@@ -50,6 +52,9 @@ def exercise(browser, origin, width, outcome, screenshots):
                          ("email", "fixture@example.invalid")]:
         page.get_by_test_id("enrollment-" + field).fill(value)
         page.get_by_test_id("enrollment-next").click()
+    if outcome == "retry":
+        expect(page.get_by_test_id("enrollment-submit-error")).to_be_visible()
+        page.get_by_test_id("enrollment-next").click()
     result = page.get_by_test_id("enrollment-success")
     expect(result).to_be_visible()
     expect(page.get_by_test_id("enrollment-name")).to_have_count(0)
@@ -57,6 +62,8 @@ def exercise(browser, origin, width, outcome, screenshots):
     lead = "/v1/leads"
     expected = [register] if outcome == "registered" else (
         [register, register, lead] if outcome == "refused" else [register, lead])
+    if outcome == "retry":
+        expected.append(lead)
     assert [path for path, _ in requests] == expected
     for _, payload in requests:
         assert payload == {"phone": "11000000000", "cpf": "00000000191",
@@ -84,7 +91,7 @@ if __name__ == "__main__":
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
             for width in (360, 1280):
-                for outcome in ("registered", "uncertain", "refused"):
+                for outcome in ("registered", "uncertain", "refused", "retry"):
                     exercise(browser, f"http://127.0.0.1:{server.server_port}", width, outcome, screenshots)
             browser.close()
         server.shutdown()
