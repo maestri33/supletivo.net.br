@@ -2,9 +2,9 @@ const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'u
 type Attribution = Partial<Record<'ref' | (typeof campaignKeys)[number], string>>;
 // 64 is the limit of POST /v1/auth/register; a longer `ref` would make the API refuse the whole registration.
 const refFormat = /^[A-Za-z0-9_.:@/+-]{1,64}$/;
-// 255 is the API limit for a campaign field; trim and cut here the same way so a long `fbclid` is not refused.
+// 255 is the API limit for a campaign field; a longer value is cut here so the API does not refuse the registration.
 const maxCampaignLength = 255;
-// Browsers refuse cookies over 4096 bytes. 3500 leaves room for the cookie name; localStorage is not limited.
+// Cookies are only guaranteed up to about 4096 bytes. 3500 leaves room for the name and attributes. localStorage has a far larger quota, so it keeps every field.
 const maxCookieValueLength = 3500;
 const maxAge = 90 * 24 * 60 * 60;
 
@@ -36,12 +36,12 @@ function stored(read: () => string | null, remove?: () => void) {
   try {
     const raw = JSON.parse(read() ?? 'null');
     if (!raw || typeof raw !== 'object') return null;
-    if (raw.ts && Date.now() - raw.ts > maxAge * 1000) { remove?.(); return null; }
+    if (Number.isFinite(raw.ts) && Date.now() - raw.ts > maxAge * 1000) { remove?.(); return null; }
     return filterFields(raw);
   } catch { return null; }
 }
 
-// Encoded cookie value with the fields that fit in `maxCookieValueLength`, `ref` first; the rest are left out.
+// Encoded cookie value: `ts` plus `ref` first, then the campaign fields in order, each only if the value still fits in `maxCookieValueLength`; a field that does not fit is left out.
 function cookieValue(fields: Attribution, ts: number) {
   let kept: Attribution = {};
   for (const key of ['ref', ...campaignKeys] as const) {

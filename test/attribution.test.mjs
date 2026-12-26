@@ -75,13 +75,20 @@ test('campaign values are kept: inner spaces, accents and long click ids, cut at
   });
 });
 
-test('an expired stored item is deleted when read, and an unexpired one is kept', () => {
+test('an expired sb_attribution item is deleted when read, and an unexpired one is kept', () => {
   values.set('sb_attribution', JSON.stringify({ utm_source: 'old', ts: Date.now() - 91 * 24 * 60 * 60 * 1000 }));
   assert.deepEqual(captureAttribution(''), {});
   assert.equal(values.has('sb_attribution'), false);
   values.set('sb_attribution', JSON.stringify({ utm_source: 'new', ts: Date.now() - 89 * 24 * 60 * 60 * 1000 }));
   assert.deepEqual(captureAttribution(''), { utm_source: 'new' });
   assert.equal(values.has('sb_attribution'), true);
+});
+
+test('a non-numeric timestamp keeps the stored item and returns its attribution fields', () => {
+  const stored = JSON.stringify({ utm_source: 'partner', ts: true });
+  values.set('sb_attribution', stored);
+  assert.deepEqual(captureAttribution(''), { utm_source: 'partner' });
+  assert.equal(values.get('sb_attribution'), stored);
 });
 
 test('the cookie stays under the browser limit with 7 maximum-length non-ASCII fields; storage and result keep them whole', () => {
@@ -98,5 +105,6 @@ test('the cookie stays under the browser limit with 7 maximum-length non-ASCII f
   const cookie = JSON.parse(decodeURIComponent(cookies.get('supletivo.attr')));
   assert.equal(cookie.ref, 'abc');
   assert.equal(decodeURIComponent(cookies.get('sb_ref')), 'abc');
+  // 7 campaign fields, ref and ts make 9 keys; fewer means the cookie dropped some.
   assert.ok(Object.keys(cookie).length < keys.length + 2);
 });
