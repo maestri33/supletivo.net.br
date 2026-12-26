@@ -46,7 +46,8 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
   const [isRetrying, setIsRetrying] = useState(false);
   // Set when the phone already has an account, to offer the way to the portal login under the error.
   const [portalLoginUrl, setPortalLoginUrl] = useState<string | null>(null);
-  // Set only after the API accepted the lead; built from the frozen data that was sent and the API answer.
+  // Set only after the API accepted the data (registration or lead write); built from the frozen data that was sent
+  // and the API answer.
   const [confirmation, setConfirmation] = useState<Readonly<EnrollmentConfirmation> | null>(null);
 
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -292,7 +293,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
                 ? 'Seu link de pagamento está disponível abaixo.'
                 : confirmation.kind === 'lead' && confirmation.reason === 'refused'
                   ? 'Recebemos seus dados, mas não conseguimos criar o link de pagamento.'
-                  : 'Recebemos seus dados, mas não conseguimos mostrar o link de pagamento aqui.'}
+                  : 'Recebemos seus dados, mas não conseguimos mostrar o link de pagamento.'}
             </p>
 
             {confirmation.kind === 'lead' && confirmation.offer && (
@@ -414,7 +415,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
             {/* Always rendered so assistive technology registers the region before its text changes. */}
             <p role="status" className="ed-modal-status">
               {isRetrying
-                ? 'Tentando de novo…'
+                ? 'Tentando de novo. Pode levar até um minuto.'
                 : isSubmitting
                   ? 'Enviando seus dados. Pode levar até um minuto.'
                   : ''}

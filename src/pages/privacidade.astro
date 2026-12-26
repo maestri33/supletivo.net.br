@@ -17,19 +17,20 @@ import { LEGAL_LAST_UPDATED } from '../lib/legal';
   <ul>
     <li>
       <strong>Códigos de indicação e de campanha:</strong> quando o endereço da
-      página traz o código de indicação (<em>ref</em>) ou códigos de anúncio
+      página traz o código de indicação (<em>ref</em>) ou códigos de campanha
       (<em>utm_source</em>, <em>utm_medium</em>, <em>utm_campaign</em>,
       <em>utm_content</em>, <em>utm_term</em>, <em>gclid</em> ou
       <em>fbclid</em>), o site lê esses valores e os guarda no seu navegador
-      por 90 dias (veja a seção 3). Eles são enviados junto com a sua
-      pré-matrícula, no momento em que você a envia.
+      (veja a seção 3). Eles são enviados junto com a sua pré-matrícula, no
+      momento em que você a envia.
     </li>
     <li>
       <strong>Dados de pré-matrícula:</strong> no formulário deste site você
       informa WhatsApp, CPF e e-mail. O nosso sistema envia o CPF informado ao
       CPFHub, um serviço de consulta de CPF, para buscar o seu nome, a sua data
       de nascimento e o seu sexo. Se essa consulta estiver indisponível,
-      enviamos só esses três dados, sem pedir o seu nome.
+      seguimos com o WhatsApp, o CPF e o e-mail que você informou, sem pedir o
+      seu nome.
       Esses dados são usados para a sua inscrição, a emissão da certificação
       e a comunicação sobre o curso.
     </li>
@@ -38,15 +39,17 @@ import { LEGAL_LAST_UPDATED } from '../lib/legal';
   <h2>3. Cookies, armazenamento local e serviços de terceiros</h2>
   <p>
     Quando o endereço da página traz o código de indicação (<em>ref</em>) ou
-    códigos de campanha, o código deste site grava esses valores por 90 dias no
-    seu navegador, em cookies e no armazenamento local (as áreas onde um site
-    guarda informações no seu aparelho). Se o endereço não traz esses códigos,
-    o site não grava nada.
+    códigos de campanha, o código deste site grava esses valores no seu
+    navegador, em cookies e no armazenamento local (as áreas onde um site
+    guarda informações no seu aparelho). Os cookies duram 90 dias. O
+    armazenamento local fica no seu aparelho até você limpar os dados do site
+    ou até a primeira visita depois de 90 dias, quando o site o apaga. Se o
+    endereço não traz esses códigos, o site não grava nada.
   </p>
   <ul>
     <li>
       <strong>supletivo.attr</strong> (cookie, 90 dias): guarda o código de
-      indicação e os códigos de campanha;
+      indicação, os códigos de campanha e a data em que foram gravados;
     </li>
     <li>
       <strong>sb_ref</strong> (cookie, 90 dias): guarda só o código de
@@ -54,7 +57,7 @@ import { LEGAL_LAST_UPDATED } from '../lib/legal';
     </li>
     <li>
       <strong>sb_attribution</strong> (armazenamento local): guarda os mesmos
-      códigos que o cookie <strong>supletivo.attr</strong>.
+      dados que o cookie <strong>supletivo.attr</strong>.
     </li>
   </ul>
   <p>

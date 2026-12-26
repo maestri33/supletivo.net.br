@@ -22,7 +22,7 @@ CPF_DOWN = (503, {"code": "CPFHUB_UNAVAILABLE"})
 CHECKOUT = (200, {"checkout_url": "https://checkout.invalid/test"})
 SERVER_ERROR = (502, {})
 LEAD_UNAVAILABLE = (503, {})
-LINK_MISSING = "Recebemos seus dados, mas não conseguimos mostrar o link de pagamento aqui."
+LINK_MISSING = "Recebemos seus dados, mas não conseguimos mostrar o link de pagamento."
 LINK_NOT_CREATED = "Recebemos seus dados, mas não conseguimos criar o link de pagamento."
 # Answers per path, used in order; a path with none left answers 200 with an empty body.
 SCENARIOS = {
@@ -69,8 +69,8 @@ def check_confirmation(page, result, width, title, text, link):
         expect(result.get_by_role("link")).to_have_attribute("href", link)
     else:
         expect(result.get_by_role("link")).to_have_count(0)
-    if width == 360:
-        assert line_count(heading) <= 2, "the confirmation title must not break into 3 lines at 360px"
+    if width <= 360:
+        assert line_count(heading) <= 2, "the confirmation title must not break into 3 lines at 360px or less"
 
 
 def exercise(browser, origin, width, outcome, screenshots):
@@ -97,7 +97,7 @@ def exercise(browser, origin, width, outcome, screenshots):
     page = context.new_page()
     page.goto(origin + "/?ref=abc&utm_source=x")
     page.wait_for_function("localStorage.getItem('sb_attribution') !== null")
-    # A clean visit after a reload proves the attribution comes from storage, not from the URL.
+    # Visit a clean URL and reload: the attribution can only come from storage, not from the URL.
     page.goto(origin + "/")
     page.reload()
     page.get_by_test_id("enrollment-open").click()
@@ -153,7 +153,7 @@ if __name__ == "__main__":
         Thread(target=server.serve_forever, daemon=True).start()
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
-            for width in (360, 1280):
+            for width in (320, 360, 1280):
                 for outcome in SCENARIOS:
                     exercise(browser, f"http://127.0.0.1:{server.server_port}", width, outcome, screenshots)
             browser.close()

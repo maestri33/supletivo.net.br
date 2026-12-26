@@ -2,8 +2,10 @@ const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'u
 type Attribution = Partial<Record<'ref' | (typeof campaignKeys)[number], string>>;
 // 64 is the limit of POST /v1/auth/register; a longer `ref` would make the API refuse the whole registration.
 const refFormat = /^[A-Za-z0-9_.:@/+-]{1,64}$/;
-// Same trim and cut as the API (255), so a long `fbclid` is kept as it was before this module existed.
+// 255 is the API limit for a campaign field; trim and cut here the same way so a long `fbclid` is not refused.
 const maxCampaignLength = 255;
+// Browsers refuse cookies over 4096 bytes. 3500 leaves room for the cookie name; localStorage is not limited.
+const maxCookieValueLength = 3500;
 const maxAge = 90 * 24 * 60 * 60;
 
 function cleanRef(value: unknown) {
@@ -30,23 +32,38 @@ function cookie(name: string) {
   } catch { return null; }
 }
 
-function stored(read: () => string | null) {
+function stored(read: () => string | null, remove?: () => void) {
   try {
     const raw = JSON.parse(read() ?? 'null');
-    if (!raw || typeof raw !== 'object' || (raw.ts && Date.now() - raw.ts > maxAge * 1000)) return null;
+    if (!raw || typeof raw !== 'object') return null;
+    if (raw.ts && Date.now() - raw.ts > maxAge * 1000) { remove?.(); return null; }
     return filterFields(raw);
   } catch { return null; }
 }
 
+// Encoded cookie value with the fields that fit in `maxCookieValueLength`, `ref` first; the rest are left out.
+function cookieValue(fields: Attribution, ts: number) {
+  let kept: Attribution = {};
+  for (const key of ['ref', ...campaignKeys] as const) {
+    const value = fields[key];
+    if (!value) continue;
+    const next = { ...kept, [key]: value };
+    if (encodeURIComponent(JSON.stringify({ ...next, ts })).length <= maxCookieValueLength) kept = next;
+  }
+  return encodeURIComponent(JSON.stringify({ ...kept, ts }));
+}
+
 /**
  * Follows the www site's `initAttribution`, which reads the same cookies: an explicit `ref` in the URL replaces
- * everything stored; a stored `ref` keeps the stored values; otherwise new campaign fields replace the old ones.
- * Cookie names, domain, lifetime and JSON format are the www ones. Only allowlisted fields are returned or stored.
+ * everything stored; a stored `ref` keeps the stored values; otherwise each new campaign field replaces its stored
+ * value and the other stored fields stay. Cookie names, domain, lifetime and JSON format are the www ones. Only
+ * allowlisted fields are returned or stored.
  */
 export function captureAttribution(search = location.search): Attribution {
   const params = new URLSearchParams(search);
   const current = filterFields(Object.fromEntries(['ref', ...campaignKeys].map(key => [key, params.get(key)])));
-  let previous = stored(() => localStorage.getItem('sb_attribution')) ?? stored(() => cookie('supletivo.attr'));
+  let previous = stored(() => localStorage.getItem('sb_attribution'), () => localStorage.removeItem('sb_attribution'))
+    ?? stored(() => cookie('supletivo.attr'));
   const sharedRef = previous?.ref ? undefined : cleanRef(cookie('sb_ref'));
   if (sharedRef) previous = { ...previous, ref: sharedRef };
 
@@ -56,12 +73,13 @@ export function captureAttribution(search = location.search): Attribution {
   else if (Object.keys(current).length) fields = { ...previous, ...current };
   else return previous ?? {};
 
-  const value = JSON.stringify({ ...fields, ts: Date.now() });
+  const ts = Date.now();
+  const value = JSON.stringify({ ...fields, ts });
   try { localStorage.setItem('sb_attribution', value); } catch { /* Cookies also carry the attribution. */ }
   const domain = /(^|\.)supletivo\.net\.br$/.test(location.hostname) ? '; Domain=.supletivo.net.br' : '';
   const flags = '; Path=/; SameSite=Lax; Max-Age=' + maxAge + domain + (location.protocol === 'https:' ? '; Secure' : '');
   try {
-    document.cookie = 'supletivo.attr=' + encodeURIComponent(value) + flags;
+    document.cookie = 'supletivo.attr=' + cookieValue(fields, ts) + flags;
     if (fields.ref) document.cookie = 'sb_ref=' + encodeURIComponent(fields.ref) + flags;
   } catch { /* Cookies may be blocked. The returned fields do not depend on them. */ }
   return fields;
