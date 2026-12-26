@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "postbuild": "node scripts/check-headers.mjs",
+    "test": "node --experimental-strip-types --test test/attribution.test.mjs",
+    "postbuild": "node scripts/check-headers.mjs && npm test",
     "preview": "astro preview",
     "check": "astro check",
     "typecheck": "tsc --noEmit",

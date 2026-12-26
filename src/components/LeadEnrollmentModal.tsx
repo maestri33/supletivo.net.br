@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
 import {
   ENROLLMENT_STEPS,
-  NAME_FALLBACK_STEP,
   formatBrazilPhone,
   formatCpf,
   validateEnrollmentField,
@@ -12,28 +11,17 @@ import {
   type EnrollmentFieldId,
   type EnrollmentFormInput,
 } from '../lib/supletivo-data';
-import { registerEnrollment, submitLead } from '../lib/lead-api';
 import { buildOffer, pixOfferLabel, type Offer } from '../lib/pricing';
+import { registerEnrollment, submitLead, type RegisterResult } from '../lib/lead-api';
 
 /** What the visitor is told after the API accepted the data; each kind says only what that path really does. */
 type EnrollmentConfirmation =
-  | {
-      kind: 'registered';
-      whatsapp: string;
-      email: string;
-      /** Payment link from the register answer; the button is shown only when there is one. */
-      checkoutUrl: string | null;
-    }
-  | {
-      kind: 'lead';
-      whatsapp: string;
-      /** Offer built from the `pricing_snapshot` the API returned for this lead; null when it did not return a usable one. */
-      offer: Offer | null;
-    };
+  | { kind: 'registered'; checkoutUrl: string | null }
+  | { kind: 'lead'; reason: 'refused' | 'uncertain'; offer: Offer | null };
 
 type FieldErrors = Partial<Record<EnrollmentFieldId, string>>;
 
-const EMPTY_VALUES: EnrollmentFormInput = { name: '', whatsapp: '', cpf: '', email: '' };
+const EMPTY_VALUES: EnrollmentFormInput = { whatsapp: '', cpf: '', email: '' };
 const FOCUSABLE =
   'button:not([disabled]):not([aria-disabled="true"]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
@@ -46,8 +34,7 @@ interface LeadEnrollmentModalProps {
 
 /**
  * Step-by-step pre-enrollment: one card per field (see ENROLLMENT_STEPS), then the confirmation.
- * The name card exists only after the registration could not be completed. Requests go through
- * `registerEnrollment` and `submitLead`, the only places that know the API destinations.
+ * Requests go through `registerEnrollment` and `submitLead`, the only places that know the API destinations.
  */
 export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnrollmentModalProps) {
   const [values, setValues] = useState<EnrollmentFormInput>(EMPTY_VALUES);
@@ -55,13 +42,12 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fallback, setFallback] = useState<Extract<RegisterResult, { status: 'lookup_unavailable' }> | null>(null);
   const [isRetrying, setIsRetrying] = useState(false);
-  // True when the registration could not be completed: the name card is part of the flow and the lead
-  // write finishes it.
-  const [nameStepOpen, setNameStepOpen] = useState(false);
   // Set when the phone already has an account, to offer the way to the portal login under the error.
   const [portalLoginUrl, setPortalLoginUrl] = useState<string | null>(null);
-  // Set only after the API accepted the lead; built from the frozen data that was sent and the API answer.
+  // Set only after the API accepted the data (registration or lead write); built from the frozen data that was sent
+  // and the API answer.
   const [confirmation, setConfirmation] = useState<Readonly<EnrollmentConfirmation> | null>(null);
 
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -70,8 +56,9 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
   const titleId = useId();
   const hintId = useId();
   const errorId = useId();
+  const submitErrorId = useId();
 
-  const steps = nameStepOpen ? [...ENROLLMENT_STEPS, NAME_FALLBACK_STEP] : ENROLLMENT_STEPS;
+  const steps = ENROLLMENT_STEPS;
   const step = steps[stepIndex];
   const isLastStep = stepIndex === steps.length - 1;
   const fieldError = errors[step.field];
@@ -81,15 +68,18 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
     setStepIndex(0);
     setErrors({});
     setSubmitError(null);
-    setNameStepOpen(false);
     setPortalLoginUrl(null);
     setConfirmation(null);
+    setFallback(null);
   };
 
   const requestClose = () => {
     // The request cannot be cancelled once sent: closing now would hide the outcome (confirmation or error).
     if (isSubmitting) return;
-    // A finished enrollment is cleared on close; an unfinished draft is kept so an accidental Esc loses nothing.
+    // A draft is kept so an accidental Esc loses nothing, but a failed lead write must not skip the registration
+    // next time: the registration service may be back, and only it returns the payment link.
+    setFallback(null);
+    // A finished enrollment is cleared on close.
     if (confirmation) reset();
     onClose();
   };
@@ -207,45 +197,26 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
     setPortalLoginUrl(null);
     setIsSubmitting(true);
 
-    if (nameStepOpen) {
-      // The registration could not be completed, so the typed name goes with the lead.
+    const registration = fallback ?? await registerEnrollment(sent, { onRetry: () => setIsRetrying(true) });
+    setIsRetrying(false);
+    if (registration.status === 'lookup_unavailable') {
       const lead = await submitLead(sent);
       setIsSubmitting(false);
       if (!lead.ok) {
+        setFallback(registration);
         showRefusal(lead.message, lead.field);
         return;
       }
-      setConfirmation(
-        Object.freeze({
-          kind: 'lead' as const,
-          whatsapp: sent.whatsapp,
-          offer: buildOffer(lead.pricingSnapshot),
-        })
-      );
+      setConfirmation({ kind: 'lead', reason: registration.reason, offer: buildOffer(lead.pricingSnapshot) });
       return;
     }
-
-    const registration = await registerEnrollment(sent, { onRetry: () => setIsRetrying(true) });
     setIsSubmitting(false);
-    setIsRetrying(false);
-    if (registration.status === 'lookup_unavailable') {
-      setNameStepOpen(true);
-      setStepIndex(ENROLLMENT_STEPS.length);
-      return;
-    }
     if (registration.status === 'refused') {
       setPortalLoginUrl(registration.portalLoginUrl ?? null);
       showRefusal(registration.message, registration.field);
       return;
     }
-    setConfirmation(
-      Object.freeze({
-        kind: 'registered' as const,
-        whatsapp: sent.whatsapp,
-        email: sent.email.trim(),
-        checkoutUrl: registration.checkoutUrl,
-      })
-    );
+    setConfirmation({ kind: 'registered', checkoutUrl: registration.checkoutUrl });
   };
 
   const handleNext = (event: { preventDefault: () => void }) => {
@@ -271,7 +242,9 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
     setStepIndex(stepIndex - 1);
   };
 
-  const describedBy = [hintId, fieldError ? errorId : null].filter(Boolean).join(' ');
+  const describedBy = [hintId, fieldError ? errorId : null, submitError ? submitErrorId : null]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div
@@ -305,33 +278,23 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
               <span className="ed-proto-check">
                 <Check size={22} strokeWidth={2.5} />
               </span>
-              <div>
-                <span className="ed-kicker">PRÉ-MATRÍCULA REGISTRADA</span>
-                <strong className="ed-proto-code">Recebemos seus dados</strong>
-              </div>
+              <h2
+                id={`${titleId}-done`}
+                ref={confirmationTitleRef}
+                tabIndex={-1}
+                className="ed-proto-title"
+                aria-describedby={`${titleId}-outcome`}
+              >
+                {confirmation.kind === 'lead' ? 'Dados recebidos' : 'Pré-matrícula registrada'}
+              </h2>
             </div>
-
-            <h3
-              id={`${titleId}-done`}
-              ref={confirmationTitleRef}
-              tabIndex={-1}
-              className="ed-proto-title"
-            >
-              Parabéns pelo primeiro passo.
-            </h3>
-            {confirmation.kind === 'registered' ? (
-              <p className="ed-proto-desc">
-                Vamos enviar o link de pagamento da sua matrícula para o WhatsApp{' '}
-                <strong className="ed-nowrap">{confirmation.whatsapp}</strong> e para o e-mail{' '}
-                <strong className="ed-wrap-anywhere">{confirmation.email}</strong>.
-              </p>
-            ) : (
-              <p className="ed-proto-desc">
-                Nossa equipe pedagógica recebeu sua solicitação e entrará em contato pelo WhatsApp{' '}
-                <strong className="ed-nowrap">{confirmation.whatsapp}</strong>. Os detalhes seguem para o e-mail do seu
-                cadastro.
-              </p>
-            )}
+            <p id={`${titleId}-outcome`} className="ed-proto-desc">
+              {confirmation.kind === 'registered' && confirmation.checkoutUrl
+                ? 'Seu link de pagamento está disponível abaixo.'
+                : confirmation.kind === 'lead' && confirmation.reason === 'refused'
+                  ? 'Recebemos seus dados, mas não conseguimos criar o link de pagamento.'
+                  : 'Recebemos seus dados, mas não conseguimos mostrar o link de pagamento.'}
+            </p>
 
             {confirmation.kind === 'lead' && confirmation.offer && (
               <div className="ed-proto-table ed-proto-table-single" data-testid="enrollment-offer">
@@ -443,7 +406,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
               </div>
 
               {submitError && (
-                <span className="ed-error" role="alert" data-testid="enrollment-submit-error">
+                <span id={submitErrorId} className="ed-error" role="alert" data-testid="enrollment-submit-error">
                   {submitError}
                 </span>
               )}
@@ -452,7 +415,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
             {/* Always rendered so assistive technology registers the region before its text changes. */}
             <p role="status" className="ed-modal-status">
               {isRetrying
-                ? 'Tentando de novo…'
+                ? 'Tentando de novo. Pode levar até um minuto.'
                 : isSubmitting
                   ? 'Enviando seus dados. Pode levar até um minuto.'
                   : ''}
@@ -478,13 +441,7 @@ export function LeadEnrollmentModal({ open, onClose, fallbackFocusRef }: LeadEnr
                 data-testid="enrollment-next"
               >
                 <span>
-                  {isRetrying
-                    ? 'Tentando de novo…'
-                    : isSubmitting
-                      ? 'Enviando…'
-                      : isLastStep
-                        ? 'Enviar pré-matrícula'
-                        : 'Continuar'}
+                  {isLastStep ? 'Enviar pré-matrícula' : 'Continuar'}
                 </span>
                 {!isSubmitting && <ArrowRight size={17} aria-hidden="true" />}
               </button>
