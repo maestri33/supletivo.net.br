@@ -2124,7 +2124,7 @@ body.dark-nav .tw-chapter-label {
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 0.92;
-  color: rgba(11, 19, 36, 0.22);
+  color: var(--muted);
   transition: color 0.25s ease;
 }
 
@@ -3088,7 +3088,7 @@ body.dark-nav .tw-chapter-label {
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1.02;
-  color: rgba(255, 255, 255, 0.22);
+  color: var(--muted);
   padding-bottom: 48px;
   margin-bottom: 44px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -4100,8 +4100,115 @@ body.dark-nav .tw-nav .tw-nav-cta:focus-visible {
   }
 }
 
-/* Skip-link target is a container, not a control. */
-#top:focus-visible {
+/* The nav CTA drops its arrow and the nav tightens its side padding here so the button fits a 320px screen. */
+@media (max-width: 349px) {
+  .tw-nav {
+    padding: 0 10px;
+  }
+
+  .tw-nav-cta {
+    padding: 0 10px;
+  }
+
+  .tw-nav-cta svg {
+    display: none;
+  }
+}
+
+/* Price shortcut, shown up to 900px, where the nav links are hidden. Its
+   holder is one screen tall and sticks to the top, as each story stage does. */
+.sb-price-jump-holder {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .sb-price-jump-holder {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: 100vh;
+    height: 100svh;
+    pointer-events: none;
+  }
+
+  /* Cancels the holder's height, so the page is no taller than without it. */
+  .sb-price-jump-holder + #story {
+    margin-top: -100vh;
+    margin-top: -100svh;
+  }
+
+  .sb-price-jump {
+    position: absolute;
+    top: calc(max(64px, 78 * var(--n)) + 2px);
+    right: 18px;
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--bg-surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    pointer-events: auto;
+    transition: background-color 0.3s ease, border-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  /* Grows the touch target to 44px without changing the visible link. */
+  .sb-price-jump::before {
+    content: "";
+    position: absolute;
+    inset: -9px -1px -13px;
+  }
+
+  .sb-price-jump:hover {
+    border-color: var(--emerald);
+    color: var(--emerald);
+  }
+
+  /* An outer ring would go behind the header, so the ring is drawn inside. */
+  .sb-price-jump:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* Under the dark header the link is dark too and takes the light ring. */
+  body.dark-nav .sb-price-jump {
+    border-color: var(--muted);
+    background: var(--ink);
+    color: var(--bg-surface);
+  }
+
+  body.dark-nav .sb-price-jump:hover {
+    border-color: var(--emerald-soft);
+    color: var(--emerald-soft);
+  }
+
+  body.dark-nav .sb-price-jump:focus-visible {
+    outline-color: var(--emerald-soft);
+  }
+}
+
+@media (max-width: 400px) {
+  .sb-price-jump {
+    right: 12px;
+  }
+}
+
+@media (max-width: 349px) {
+  .sb-price-jump {
+    right: 10px;
+  }
+}
+
+/* Skip-link and price shortcut targets are containers, not controls. */
+#top:focus-visible,
+#preco:focus-visible {
   outline: none;
 }
 

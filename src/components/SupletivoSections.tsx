@@ -525,7 +525,8 @@ export function SupletivoConversionSections({
 
             {/* Right: Tactile Official Declaration Document + Overlapping 35mm Wax-Seal Photo */}
             <div className="ed-elig-right">
-              <AnimatePresence mode="wait">
+              {/* No entrance on first render, so the server HTML shows the eligibility result at rest. */}
+              <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={eligibility.bracket}
                   initial={{ opacity: 0, y: 12 }}
@@ -737,7 +738,7 @@ export function SupletivoConversionSections({
                     type="button"
                     className="ed-portrait-photo-btn"
                     onClick={() => onOpenExplorer(student.cardIndex)}
-                    aria-label={`Ler história completa de ${student.name}`}
+                    aria-label={`0${idx + 1}, ${student.location.replace(' · ', ', ')}, ${student.name}, ${student.age}, ${student.achievement}. Ler história completa`}
                   >
                     <span className="ed-portrait-img">
                       <TilePhoto
@@ -749,11 +750,11 @@ export function SupletivoConversionSections({
                     </span>
                     <span className="ed-portrait-scrim" aria-hidden="true" />
                     <span className="ed-portrait-top-meta">
-                      <span>0{idx + 1}</span>
+                      <span>0{idx + 1}</span>{' '}
                       <span>{student.location}</span>
-                    </span>
+                    </span>{' '}
                     <span className="ed-portrait-bottom-meta">
-                      <strong>{student.name}</strong>
+                      <strong>{student.name}</strong>{' '}
                       <span>
                         {student.age} · {student.achievement}
                       </span>
@@ -801,6 +802,7 @@ export function SupletivoConversionSections({
         id="preco"
         className="ed-section ed-obsidian"
         aria-labelledby="preco-title"
+        tabIndex={-1}
       >
         <div className="ed-container">
           <div className="ed-chapter-bar ed-chapter-bar-dark">
