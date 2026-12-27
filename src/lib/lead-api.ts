@@ -1,5 +1,6 @@
 import { API_BASE_URL } from './api-base';
 import { parsePricing, type PricingTable } from './pricing';
+import { captureAttribution } from './attribution';
 import {
   extractBrazilPhoneDigits,
   extractCpfDigits,
@@ -7,23 +8,12 @@ import {
   type EnrollmentFormInput,
 } from './supletivo-data';
 
-const ATTRIBUTION_PARAMS = [
-  'utm_source',
-  'utm_medium',
-  'utm_campaign',
-  'utm_content',
-  'utm_term',
-  'gclid',
-  'fbclid',
-] as const;
-
-const ATTRIBUTION_MAX_LENGTH = 255;
 const REQUEST_TIMEOUT_MS = 15000;
 // The API retries the CPF lookup by itself, so a register call can run longer than a plain write, and this limit
 // can be shorter than the API's own worst case.
 const REGISTER_TIMEOUT_MS = 25000;
-// The second attempt follows only a refused CPF lookup (code CPFHUB_UNAVAILABLE). It gets a shorter
-// wait: a visitor who is stuck behind a blocked dialog should reach the name card soon.
+// The retry waits less than the first call: the modal cannot be closed while a request runs, and the lead fallback
+// comes next.
 const REGISTER_RETRY_TIMEOUT_MS = 12000;
 // The only answer the browser repeats: the API sends this code before it creates the checkout or writes
 // the account, so nothing was stored.
@@ -56,24 +46,22 @@ export type RegisterResult =
       portalLoginUrl?: string;
     }
   /**
-   * The CPF lookup was refused again, or the API answered with a server error or not at all: the modal asks for
-   * the name instead. After the last two the account may already exist; the later lead write is safe because the
+   * The CPF lookup was refused twice ('refused': nothing was written), or the API failed or did not answer
+   * ('uncertain': the account may already exist). The lead write that follows is safe in both cases, because the
    * API finds the existing user.
    */
-  | { status: 'lookup_unavailable' };
+  | { status: 'lookup_unavailable'; reason: 'refused' | 'uncertain' };
 
 const GENERIC_ERROR =
   'Não conseguimos enviar seus dados agora. Confira sua conexão e tente novamente.';
 
-/** Reads first-touch marketing params from the current URL. */
-export function readAttribution(search: string): Record<string, string> {
-  const params = new URLSearchParams(search);
-  const out: Record<string, string> = {};
-  for (const key of ATTRIBUTION_PARAMS) {
-    const value = params.get(key)?.trim().slice(0, ATTRIBUTION_MAX_LENGTH);
-    if (value) out[key] = value;
-  }
-  return out;
+function enrollmentPayload(input: Readonly<LeadSubmission>) {
+  return {
+    phone: extractBrazilPhoneDigits(input.whatsapp),
+    cpf: extractCpfDigits(input.cpf),
+    email: input.email.trim(),
+    ...captureAttribution(),
+  };
 }
 
 const FIELD_BY_ERROR_CODE: Readonly<Record<string, EnrollmentFieldId>> = {
@@ -137,33 +125,25 @@ function isServerFailure(answer: ApiAnswer): boolean {
 }
 
 /**
- * Registers the enrollment on the Supletivo API (POST /v1/auth/register). The API finds the name from the CPF,
- * so the body carries no name.
- *
- * Only a refused CPF lookup (code CPFHUB_UNAVAILABLE) is repeated, once with the same body: the API sends that
- * answer before it writes anything, so the repeat cannot hit an account the first request created. A timeout, a
- * network failure or any other server error is not repeated, because the API may have finished the write after
- * the browser stopped waiting, and the repeat would then be refused as a phone that is already registered. Those
- * cases, like a second refused lookup, return `lookup_unavailable`, and the caller falls back to `submitLead`
- * with a typed name.
+ * Registers the enrollment (POST /v1/auth/register); the API finds the name from the CPF, so the body carries no name.
+ * Only a refused CPF lookup is repeated, once: the API answers it before writing anything. A timeout or other server
+ * error is not repeated, because the write may have finished and the repeat would be refused as an existing phone.
+ * Those cases and a second refusal return `lookup_unavailable`; the caller then falls back to `submitLead`.
  */
 export async function registerEnrollment(
-  input: Readonly<Omit<LeadSubmission, 'name'>>,
+  input: Readonly<LeadSubmission>,
   options: { onRetry?: () => void } = {}
 ): Promise<RegisterResult> {
-  const payload = {
-    phone: extractBrazilPhoneDigits(input.whatsapp),
-    cpf: extractCpfDigits(input.cpf),
-    email: input.email.trim(),
-    ...readAttribution(window.location.search),
-  };
+  const payload = enrollmentPayload(input);
 
   let answer = await postJson('/v1/auth/register', payload, REGISTER_TIMEOUT_MS);
   if (isLookupRefused(answer)) {
     options.onRetry?.();
     answer = await postJson('/v1/auth/register', payload, REGISTER_RETRY_TIMEOUT_MS);
   }
-  if (isServerFailure(answer)) return { status: 'lookup_unavailable' };
+  if (isServerFailure(answer)) {
+    return { status: 'lookup_unavailable', reason: isLookupRefused(answer) ? 'refused' : 'uncertain' };
+  }
 
   if (answer.status >= 200 && answer.status < 300) {
     const url = answer.body.checkout_url;
@@ -184,25 +164,9 @@ export async function registerEnrollment(
   };
 }
 
-/**
- * Registers the pre-enrollment as a lead (POST /v1/leads). Only used when `registerEnrollment` returned
- * `lookup_unavailable`, so this is the one write that carries a typed name.
- */
 export async function submitLead(input: Readonly<LeadSubmission>): Promise<LeadSubmitResult> {
-  const answer = await postJson(
-    '/v1/leads',
-    {
-      phone: extractBrazilPhoneDigits(input.whatsapp),
-      cpf: extractCpfDigits(input.cpf),
-      name: input.name.trim(),
-      email: input.email.trim(),
-      ...readAttribution(window.location.search),
-    },
-    REQUEST_TIMEOUT_MS
-  );
-
+  const answer = await postJson('/v1/leads', enrollmentPayload(input), REQUEST_TIMEOUT_MS);
   if (answer.status >= 200 && answer.status < 300) {
-    // The API answers with the price table frozen for this lead; the confirmation is built from it.
     return { ok: true, pricingSnapshot: parsePricing(answer.body.pricing_snapshot) };
   }
 

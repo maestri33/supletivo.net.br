@@ -3937,7 +3937,8 @@ body.dark-nav .tw-chapter-label {
     border-radius: 18px;
   }
 
-  .ed-modal-title {
+  .ed-modal-title,
+  .ed-proto-title {
     font-size: 23px;
   }
 
@@ -3959,6 +3960,13 @@ body.dark-nav .tw-chapter-label {
   .ed-modal-actions .ed-btn-emerald:only-child {
     flex: none;
     width: 100%;
+  }
+}
+
+/* A smaller title keeps "Pré-matrícula registrada" on 2 lines at 320 px. */
+@media (max-width: 360px) {
+  .ed-proto-title {
+    font-size: 20px;
   }
 }
 

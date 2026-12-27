@@ -627,11 +627,9 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   },
 ] as const;
 
-export type EnrollmentFieldId = 'whatsapp' | 'cpf' | 'name' | 'email';
+export type EnrollmentFieldId = 'whatsapp' | 'cpf' | 'email';
 
 export interface EnrollmentFormInput {
-  /** Only filled when the registration could not be completed; the API otherwise finds the name by itself. */
-  name: string;
   whatsapp: string;
   cpf: string;
   email: string;
@@ -711,8 +709,6 @@ export function validateEnrollmentField(
   input: Readonly<EnrollmentFormInput>
 ): string | null {
   switch (field) {
-    case 'name':
-      return input.name.trim().length < 3 ? 'Informe seu nome completo.' : null;
     case 'cpf': {
       if (extractCpfDigits(input.cpf).length < CPF_DIGITS) {
         return 'Informe seu CPF com os 11 números.';
@@ -736,10 +732,6 @@ export function validateEnrollmentField(
   }
 }
 
-/**
- * Ordered cards of the pre-enrollment modal, one field per card. The name is deliberately not here: the API
- * finds it from the CPF, so NAME_FALLBACK_STEP is added only when the registration could not be completed.
- */
 export interface EnrollmentStep {
   field: EnrollmentFieldId;
   /** Question shown as the card title. */
@@ -757,7 +749,7 @@ export const ENROLLMENT_STEPS: readonly EnrollmentStep[] = [
   {
     field: 'whatsapp',
     title: 'Qual é o seu WhatsApp?',
-    hint: 'Com DDD. É por ele que um orientador fala com você; o +55 é opcional.',
+    hint: 'Informe o DDD e o número. O +55 é opcional.',
     label: 'WhatsApp com DDD',
     placeholder: '(11) 99999-9999',
     type: 'tel',
@@ -778,7 +770,7 @@ export const ENROLLMENT_STEPS: readonly EnrollmentStep[] = [
   {
     field: 'email',
     title: 'Qual é o seu e-mail?',
-    hint: 'Os dados de acesso e os próximos passos chegam por ele.',
+    hint: 'Confira se o endereço está correto antes de enviar.',
     label: 'E-mail',
     placeholder: 'voce@exemplo.com',
     type: 'email',
@@ -786,18 +778,6 @@ export const ENROLLMENT_STEPS: readonly EnrollmentStep[] = [
     autoComplete: 'email',
   },
 ] as const;
-
-/** Extra card shown after the e-mail card, only when the registration could not be completed automatically. */
-export const NAME_FALLBACK_STEP: EnrollmentStep = {
-  field: 'name',
-  title: 'Como você se chama?',
-  hint: 'Não conseguimos concluir seu cadastro agora. Informe seu nome completo, como está no documento.',
-  label: 'Nome completo',
-  placeholder: 'Seu nome completo',
-  type: 'text',
-  inputMode: 'text',
-  autoComplete: 'name',
-};
 
 /** Validates every field of the given cards (used right before submitting). */
 export function validateEnrollmentForm(
